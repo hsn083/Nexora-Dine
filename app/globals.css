@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 245 248 255;
+    --foreground: 15 23 42;
+  }
+
+  html {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-page text-ink antialiased;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Mobile-first: prevent zoom on input focus (iOS) */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    color: #0F172A;
+    color-scheme: light;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: #2563EB;
+  }
+
+  select option {
+    background: #FFFFFF;
+    color: #0F172A;
+  }
+
+  /* Remove spinner from number inputs */
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-xl font-medium transition-all duration-200 disabled:opacity-60 disabled:pointer-events-none outline-none focus:ring-2 focus:ring-offset-2;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-white px-6 py-3.5 shadow-sm focus:ring-soft-indigo hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply btn bg-white text-ink border border-border px-6 py-3.5 shadow-sm focus:ring-soft-indigo hover:bg-gray-50;
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-ink hover:bg-gray-100 px-4 py-2.5;
+  }
+  .btn-danger {
+    @apply btn bg-red-50 text-red-700 border border-red-100 px-6 py-3.5 hover:bg-red-100 focus:ring-danger;
+  }
+
+  .card {
+    @apply bg-white rounded-2xl border border-border shadow-soft overflow-hidden;
+  }
+
+  .input {
+    @apply block w-full rounded-xl border border-border bg-white px-4 py-3 text-ink placeholder-gray-400 transition-colors focus:border-primary focus:ring-1 focus:ring-primary outline-none;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-ink mb-1.5;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}
+
+@layer utilities {
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
