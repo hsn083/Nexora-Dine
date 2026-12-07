@@ -11,11 +11,6 @@ export interface IAdmin extends Document {
   lastLoginAt?: Date
   passwordChangedAt?: Date
   authVersion: number
-  passwordResetTokenHash?: string
-  passwordResetExpiresAt?: Date
-  pendingEmail?: string
-  emailChangeTokenHash?: string
-  emailChangeExpiresAt?: Date
   comparePassword(candidate: string): Promise<boolean>
 }
 
@@ -30,11 +25,6 @@ const AdminSchema = new Schema<IAdmin>(
     lastLoginAt: { type: Date },
     passwordChangedAt: { type: Date },
     authVersion: { type: Number, default: 0, min: 0 },
-    passwordResetTokenHash: { type: String, select: false },
-    passwordResetExpiresAt: { type: Date, select: false },
-    pendingEmail: { type: String, lowercase: true, trim: true, select: false },
-    emailChangeTokenHash: { type: String, select: false },
-    emailChangeExpiresAt: { type: Date, select: false },
   },
   { timestamps: true }
 )
@@ -48,9 +38,6 @@ AdminSchema.pre<IAdmin>('save', async function (next) {
 AdminSchema.methods.comparePassword = async function (candidate: string): Promise<boolean> {
   return compareAdminPassword(candidate, this.password)
 }
-
-AdminSchema.index({ passwordResetTokenHash: 1 }, { sparse: true })
-AdminSchema.index({ emailChangeTokenHash: 1 }, { sparse: true })
 
 export const Admin: Model<IAdmin> =
   mongoose.models.Admin || mongoose.model<IAdmin>('Admin', AdminSchema)

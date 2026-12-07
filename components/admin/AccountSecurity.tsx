@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, KeyRound, LogOut, Mail, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, LogOut, ShieldCheck } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { api } from '@/lib/client-api'
 import { Badge } from '@/components/ui/badge'
@@ -19,11 +19,9 @@ const FIELD_LABELS: Record<PasswordField, string> = {
 }
 
 export default function AccountSecurity({
-  email,
   isActive,
   passwordChangedAt,
 }: {
-  email: string
   isActive: boolean
   passwordChangedAt?: string
 }) {
@@ -39,12 +37,8 @@ export default function AccountSecurity({
     confirmPassword: false,
   })
   const [updating, setUpdating] = useState(false)
-  const [emailChange, setEmailChange] = useState({ newEmail: '', currentPassword: '' })
-  const [emailChanging, setEmailChanging] = useState(false)
-  const [showEmailPassword, setShowEmailPassword] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const updateInFlight = useRef(false)
-  const emailChangeInFlight = useRef(false)
 
   const changePassword = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -66,24 +60,6 @@ export default function AccountSecurity({
     } finally {
       updateInFlight.current = false
       setUpdating(false)
-    }
-  }
-
-  const requestEmailChange = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (emailChangeInFlight.current) return
-
-    emailChangeInFlight.current = true
-    setEmailChanging(true)
-    try {
-      const result = await api<{ message: string }>('/api/admin/auth/change-email', 'POST', emailChange)
-      toast({ title: 'Verification email sent', description: result.message })
-      setEmailChange({ newEmail: '', currentPassword: '' })
-    } catch (error) {
-      toast({ title: 'Could not change email', description: (error as Error).message, variant: 'error' })
-    } finally {
-      emailChangeInFlight.current = false
-      setEmailChanging(false)
     }
   }
 
@@ -112,10 +88,6 @@ export default function AccountSecurity({
       </div>
 
       <div className="grid gap-4 border-b border-border pb-5 sm:grid-cols-2">
-        <div>
-          <p className="text-xs font-medium text-gray-500">Admin email</p>
-          <p className="mt-1 break-all text-sm font-medium text-ink">{email}</p>
-        </div>
         <div>
           <p className="text-xs font-medium text-gray-500">Account status</p>
           <div className="mt-1">
@@ -168,52 +140,6 @@ export default function AccountSecurity({
 
         <Button type="submit" loading={updating} disabled={!isActive}>
           Update Password
-        </Button>
-      </form>
-
-      <form onSubmit={requestEmailChange} className="mt-6 space-y-4 border-t border-border pt-5">
-        <div className="flex items-center gap-2">
-          <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-ink">Change Email Address</h3>
-        </div>
-        <p className="text-xs text-gray-500">
-          Your current email stays active until you verify the new address. The verification link expires in 15 minutes.
-        </p>
-        <Input
-          label="New email address"
-          type="email"
-          autoComplete="email"
-          maxLength={254}
-          required
-          value={emailChange.newEmail}
-          onChange={(event) => setEmailChange((current) => ({ ...current, newEmail: event.target.value }))}
-          disabled={emailChanging || !isActive}
-        />
-        <div className="relative">
-          <Input
-            label="Current password"
-            type={showEmailPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            maxLength={256}
-            required
-            value={emailChange.currentPassword}
-            onChange={(event) => setEmailChange((current) => ({ ...current, currentPassword: event.target.value }))}
-            disabled={emailChanging || !isActive}
-            className="pr-12"
-          />
-          <button
-            type="button"
-            aria-label={`${showEmailPassword ? 'Hide' : 'Show'} current password`}
-            aria-pressed={showEmailPassword}
-            onClick={() => setShowEmailPassword((shown) => !shown)}
-            className="absolute right-2 top-[30px] flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-ink"
-            disabled={emailChanging || !isActive}
-          >
-            {showEmailPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-        <Button type="submit" loading={emailChanging} disabled={!isActive}>
-          Send Verification Link
         </Button>
       </form>
 

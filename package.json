@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "seed": "tsx --env-file=.env.local scripts/seed.ts"
+    "seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "admin:credentials": "tsx --env-file=.env.local scripts/update-admin-credentials.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

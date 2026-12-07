@@ -18,7 +18,7 @@ export default async function SettingsPage() {
   const [restaurant, admin] = await Promise.all([
     getRestaurantById(session.restaurantId),
     Admin.findOne({ _id: session.userId, restaurant: session.restaurantId })
-      .select('email isActive passwordChangedAt')
+      .select('isActive passwordChangedAt')
       .lean(),
   ])
   if (!restaurant || !admin) notFound()
@@ -27,7 +27,6 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Restaurant details, tax and ordering" />
       <AccountSecurity
-        email={admin.email}
         isActive={admin.isActive}
         passwordChangedAt={admin.passwordChangedAt ? `${formatDate(admin.passwordChangedAt)} ${formatTime(admin.passwordChangedAt)}` : undefined}
       />

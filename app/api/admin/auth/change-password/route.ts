@@ -54,13 +54,6 @@ export async function POST(request: Request) {
       {
         $set: { password: passwordHash, passwordChangedAt: changedAt },
         $inc: { authVersion: 1 },
-        $unset: {
-          passwordResetTokenHash: 1,
-          passwordResetExpiresAt: 1,
-          pendingEmail: 1,
-          emailChangeTokenHash: 1,
-          emailChangeExpiresAt: 1,
-        },
       }
     )
 

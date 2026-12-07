@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,11 +36,6 @@ export default function LoginForm() {
       <Input label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       <Button type="submit" loading={loading} className="w-full">Sign in</Button>
-      <div className="text-right">
-        <Link href="/admin/forgot-password" className="text-sm font-medium text-primary hover:text-primary-hover">
-          Forgot password?
-        </Link>
-      </div>
     </form>
   )
 }
