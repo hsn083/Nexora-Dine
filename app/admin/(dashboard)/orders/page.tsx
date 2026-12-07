@@ -25,8 +25,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <AutoRefresh seconds={15} />
-      <PageHeader title="Orders" description="Refreshes automatically every 15 seconds" />
+      <AutoRefresh seconds={60} />
+      <PageHeader title="Orders" description="New orders appear automatically" />
       <Card className="p-4">
         <form className="flex flex-wrap gap-3 items-end">
           <div className="flex-1 min-w-[180px]">

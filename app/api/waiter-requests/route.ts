@@ -5,6 +5,8 @@ import { createWaiterRequest } from '@/lib/services/waiter'
 import { waiterRequestSchema } from '@/lib/validations'
 import { isValidObjectId } from '@/lib/utils'
 import { handleError } from '@/lib/api'
+import { validateTableSession } from '@/lib/services/table-session'
+import { TABLE_SESSION_EXPIRED_MESSAGE } from '@/lib/table-session-constants'
 
 export async function POST(request: Request) {
   try {
@@ -16,6 +18,17 @@ export async function POST(request: Request) {
     // Restaurant + table number come from the DB, never from the browser.
     const table = await Table.findOne({ _id: parsed.data.tableId, isActive: true }).lean()
     if (!table) return NextResponse.json({ error: 'Table not found' }, { status: 404 })
+
+    const session = await validateTableSession(table._id.toString(), table.restaurant.toString())
+    if (session.status === 'expired') {
+      return NextResponse.json({ error: TABLE_SESSION_EXPIRED_MESSAGE }, { status: 410 })
+    }
+    if (session.status !== 'active') {
+      return NextResponse.json(
+        { error: 'Your table session is invalid. Please scan the QR code on your table again.' },
+        { status: 403 }
+      )
+    }
 
     await createWaiterRequest({
       restaurantId: table.restaurant.toString(),

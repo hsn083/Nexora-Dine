@@ -1,6 +1,6 @@
+import dynamic from 'next/dynamic'
 import type { Metadata } from 'next'
 import PageHeader from '@/components/admin/PageHeader'
-import SalesChart from '@/components/admin/SalesChart'
 import StatCard from '@/components/admin/StatCard'
 import { Card } from '@/components/ui/card'
 import { Wallet, ShoppingBag } from 'lucide-react'
@@ -10,6 +10,10 @@ import { getRestaurantById } from '@/lib/services/restaurant'
 import { formatCurrency } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Reports' }
+
+const SalesChart = dynamic(() => import('@/components/admin/SalesChart'), {
+  loading: () => <div className="h-72 animate-pulse rounded-xl bg-gray-100" aria-label="Loading chart" />,
+})
 
 export default async function ReportsPage() {
   const { restaurantId } = await requireAdminPage()

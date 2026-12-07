@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { Utensils } from 'lucide-react'
 import AddToCartButton from '@/components/customer/AddToCartButton'
 import { getRequestRestaurant } from '@/lib/services/restaurant'
@@ -29,8 +30,12 @@ export default async function MenuItemPage({ params }: Props) {
 
   return (
     <div className="-mx-4 -mt-5">
-      <div className="aspect-[4/3] w-full bg-soft-indigo">
-        {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Utensils className="h-16 w-16 text-brand-gold" /></div>}
+      <div className="relative aspect-[4/3] w-full bg-soft-indigo">
+        {item.imageUrl ? (
+          <Image src={item.imageUrl} alt={item.name} fill priority sizes="100vw" className="object-cover" />
+        ) : (
+          <div className="flex h-full items-center justify-center"><Utensils className="h-16 w-16 text-brand-gold" /></div>
+        )}
       </div>
 
       <div className="relative -mt-6 space-y-5 rounded-t-3xl bg-cream px-5 pb-6 pt-6">

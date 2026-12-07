@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Utensils } from 'lucide-react'
 import { useCart } from './CartProvider'
 import { formatCurrency } from '@/lib/utils'
@@ -25,8 +26,8 @@ export default function CartView({ currency }: { currency: string }) {
       <div className="space-y-3">
         {items.map((it, i) => (
           <div key={`${it.menuItemId}-${i}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-soft ring-1 ring-gray-100">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-soft-indigo">
-              {it.imageUrl ? <img src={it.imageUrl} alt="" className="h-full w-full object-cover" /> : <Utensils className="h-6 w-6 text-brand-gold" />}
+            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-soft-indigo">
+              {it.imageUrl ? <Image src={it.imageUrl} alt="" fill sizes="80px" className="object-cover" /> : <Utensils className="h-6 w-6 text-brand-gold" />}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-start justify-between gap-2">

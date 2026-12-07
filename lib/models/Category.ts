@@ -26,6 +26,7 @@ const CategorySchema = new Schema<ICategory>(
 CategorySchema.index({ restaurant: 1, slug: 1 }, { unique: true })
 CategorySchema.index({ restaurant: 1, isActive: 1 })
 CategorySchema.index({ restaurant: 1, displayOrder: 1 })
+CategorySchema.index({ restaurant: 1, isActive: 1, displayOrder: 1, name: 1 })
 
 export const Category: Model<ICategory> =
   mongoose.models.Category || mongoose.model<ICategory>('Category', CategorySchema)

@@ -26,7 +26,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <AutoRefresh seconds={20} />
+      <AutoRefresh seconds={60} />
       <PageHeader title="Dashboard" description="Live overview of your restaurant" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -18,5 +18,11 @@ export default async function TablePage({ params }: { params: Promise<{ token: s
       </div>
     )
   }
-  return <TableSetter tableId={table._id.toString()} tableNumber={String(table.tableNumber)} />
+  return (
+    <TableSetter
+      tableId={table._id.toString()}
+      tableNumber={String(table.tableNumber)}
+      tableToken={table.publicToken}
+    />
+  )
 }

@@ -17,8 +17,8 @@ export default async function WaiterRequestsPage() {
   const requests = await listWaiterRequests(restaurantId)
   return (
     <>
-      <AutoRefresh seconds={10} />
-      <PageHeader title="Waiter requests" description="Refreshes automatically every 10 seconds" />
+      <AutoRefresh seconds={60} />
+      <PageHeader title="Waiter requests" description="New requests appear automatically" />
       <div className="space-y-3">
         {requests.length === 0 && <Card className="p-10 text-center text-gray-500">No requests yet.</Card>}
         {requests.map((r) => (

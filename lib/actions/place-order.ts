@@ -12,6 +12,8 @@ import Customer from '../models/Customer'
 import Table from '../models/Table'
 import { isValidObjectId } from '../utils'
 import { getVariationPrice } from '../menu-pricing'
+import { validateTableSession } from '../services/table-session'
+import { TABLE_SESSION_EXPIRED_MESSAGE } from '../table-session-constants'
 
 /**
  * The client only says WHAT was ordered (ids + chosen option names + quantity).
@@ -19,6 +21,7 @@ import { getVariationPrice } from '../menu-pricing'
  */
 const PlaceOrderSchema = z.object({
   tableId: z.string().min(1),
+  submissionKey: z.string().trim().min(20).max(64).regex(/^[A-Za-z0-9_-]+$/),
   customerName: z.string().trim().min(1).max(80),
   customerPhone: z.string().trim().max(20).optional(),
   paymentMethod: z.enum(['cash', 'online']),
@@ -45,6 +48,22 @@ export type PlaceOrderResult =
 
 const fail = (error: string): PlaceOrderResult => ({ success: false, error })
 const round2 = (n: number) => Math.round(n * 100) / 100
+const orderResult = (order: {
+  _id: { toString(): string }
+  orderNumber: string
+  trackingToken: string
+  total: number
+  paymentMethod: string
+}): PlaceOrderResult => ({
+  success: true,
+  order: {
+    id: order._id.toString(),
+    orderNumber: order.orderNumber,
+    trackingToken: order.trackingToken,
+    total: order.total,
+    paymentMethod: order.paymentMethod,
+  },
+})
 
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const parsed = PlaceOrderSchema.safeParse(input)
@@ -58,14 +77,30 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   const table = await validateTableForRestaurant(data.tableId, restaurant._id.toString())
   if (!table) return fail('Invalid table. Please scan the QR code on your table again.')
 
+  const session = await validateTableSession(data.tableId, restaurant._id.toString())
+  if (session.status === 'expired') return fail(TABLE_SESSION_EXPIRED_MESSAGE)
+  if (session.status !== 'active') {
+    return fail('Your table session is invalid. Please scan the QR code on your table again.')
+  }
+
+  await connectToDatabase()
+  const existingOrder = await Order.findOne({
+    restaurant: restaurant._id,
+    submissionKey: data.submissionKey,
+  }).lean()
+  if (existingOrder) {
+    if (existingOrder.table.toString() !== table._id.toString()) {
+      return fail('This order submission could not be verified. Please try again.')
+    }
+    return orderResult(existingOrder)
+  }
+
   let gateway: 'cash' | 'jazzcash' | 'easypaisa' = 'cash'
   if (data.paymentMethod === 'online') {
     const online = getOnlineGateways()[0]
     if (!online) return fail('Online payment is not available. Please choose cash.')
     gateway = online as typeof gateway
   }
-
-  await connectToDatabase()
 
   // Load every ordered item in one query, scoped to THIS restaurant.
   const ids = data.items.map((i) => i.menuItemId)
@@ -110,23 +145,42 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   const serviceChargeAmount = round2((subtotal * Number(restaurant.serviceCharge || 0)) / 100)
   const total = round2(subtotal + taxAmount + serviceChargeAmount)
 
-  const order = await Order.create({
-    restaurant: restaurant._id,
-    table: table._id,
-    tableNumber: table.tableNumber,
-    customer: { name: data.customerName, phone: data.customerPhone },
-    items: orderItems,
-    subtotal: round2(subtotal),
-    taxAmount,
-    serviceChargeAmount,
-    discountAmount: 0,
-    total,
-    paymentMethod: data.paymentMethod,
-    paymentStatus: 'pending', // cash becomes "paid" when the order is completed
-    status: 'new',
-    specialInstructions: data.specialInstructions,
-    source: 'qr',
-  })
+  const finalSessionCheck = await validateTableSession(data.tableId, restaurant._id.toString())
+  if (finalSessionCheck.status === 'expired') return fail(TABLE_SESSION_EXPIRED_MESSAGE)
+  if (finalSessionCheck.status !== 'active') {
+    return fail('Your table session is invalid. Please scan the QR code on your table again.')
+  }
+
+  let order
+  try {
+    order = await Order.create({
+      restaurant: restaurant._id,
+      table: table._id,
+      tableNumber: table.tableNumber,
+      submissionKey: data.submissionKey,
+      customer: { name: data.customerName, phone: data.customerPhone },
+      items: orderItems,
+      subtotal: round2(subtotal),
+      taxAmount,
+      serviceChargeAmount,
+      discountAmount: 0,
+      total,
+      paymentMethod: data.paymentMethod,
+      paymentStatus: 'pending', // cash becomes "paid" when the order is completed
+      status: 'new',
+      specialInstructions: data.specialInstructions,
+      source: 'qr',
+    })
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error
+    const duplicate = await Order.findOne({
+      restaurant: restaurant._id,
+      submissionKey: data.submissionKey,
+    }).lean()
+    if (!duplicate) throw error
+    if (duplicate.table.toString() !== table._id.toString()) throw error
+    return orderResult(duplicate)
+  }
 
   await Promise.all([
     Payment.create({
@@ -148,14 +202,5 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     Table.updateOne({ _id: table._id }, { lastOrderAt: new Date() }),
   ])
 
-  return {
-    success: true,
-    order: {
-      id: order._id.toString(),
-      orderNumber: order.orderNumber,
-      trackingToken: order.trackingToken,
-      total: order.total,
-      paymentMethod: order.paymentMethod,
-    },
-  }
+  return orderResult(order)
 }

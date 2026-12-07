@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
+import { memo } from 'react'
 import { Plus, Utensils } from 'lucide-react'
-import { useCart } from './CartProvider'
+import { useCartActions } from './CartProvider'
 import { toast } from '@/hooks/use-toast'
 import { formatCurrency } from '@/lib/utils'
 import { getMenuStartingPrice } from '@/lib/menu-pricing'
@@ -19,8 +21,8 @@ export type CardItem = {
 }
 
 /** Grid card. The (+) adds straight to the cart, or opens the item when it has options to choose. */
-export default function MenuItemCard({ item, currency }: { item: CardItem; currency: string }) {
-  const { addItem } = useCart()
+function MenuItemCard({ item, currency }: { item: CardItem; currency: string }) {
+  const { addItem } = useCartActions()
   const hasOptions = !!item.variations?.length || !!item.addOns?.length
   const href = `/menu/${item.slug}`
 
@@ -35,7 +37,13 @@ export default function MenuItemCard({ item, currency }: { item: CardItem; curre
     <Link href={href} className="group block overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-gray-100 transition active:scale-[0.98]">
       <div className="relative aspect-[4/3] bg-soft-indigo">
         {item.imageUrl ? (
-          <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
+          <Image
+            src={item.imageUrl}
+            alt={item.name}
+            fill
+            sizes="(max-width: 448px) 50vw, 224px"
+            className="object-cover"
+          />
         ) : (
           <div className="flex h-full items-center justify-center"><Utensils className="h-9 w-9 text-brand-gold" /></div>
         )}
@@ -57,3 +65,5 @@ export default function MenuItemCard({ item, currency }: { item: CardItem; curre
     </Link>
   )
 }
+
+export default memo(MenuItemCard)

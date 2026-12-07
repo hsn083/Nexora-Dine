@@ -5,6 +5,7 @@ import { BellRing, Droplet } from 'lucide-react'
 import { useCart } from './CartProvider'
 import { api } from '@/lib/client-api'
 import { toast } from '@/hooks/use-toast'
+import { TABLE_SESSION_EXPIRED_MESSAGE } from '@/lib/table-session-constants'
 
 export default function WaiterActions() {
   const { tableId, ready } = useCart()
@@ -17,7 +18,11 @@ export default function WaiterActions() {
       await api('/api/waiter-requests', 'POST', { tableId, type })
       toast({ title: 'Request sent', description: 'A waiter will be with you shortly.' })
     } catch (e) {
-      toast({ title: 'Could not send request', description: (e as Error).message, variant: 'error' })
+      const message = (e as Error).message
+      if (message === TABLE_SESSION_EXPIRED_MESSAGE) {
+        window.dispatchEvent(new Event('table-session-refresh'))
+      }
+      toast({ title: 'Could not send request', description: message, variant: 'error' })
     } finally {
       setBusy(null)
     }

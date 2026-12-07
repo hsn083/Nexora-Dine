@@ -29,6 +29,7 @@ export interface IOrder extends Document {
   table: mongoose.Types.ObjectId
   tableNumber: string | number
   orderNumber: string
+  submissionKey?: string
   trackingToken: string
   customer: ICustomerInfo
   items: IOrderItem[]
@@ -55,6 +56,7 @@ const OrderSchema = new Schema<IOrder>(
     table: { type: Schema.Types.ObjectId, ref: "Table", required: true, index: true },
     tableNumber: { type: Schema.Types.Mixed, required: true },
     orderNumber: { type: String, required: true, unique: true, index: true },
+    submissionKey: { type: String, trim: true },
     trackingToken: { type: String, required: true, unique: true, index: true },
     customer: {
       name: { type: String, required: true, trim: true },
@@ -107,7 +109,13 @@ const OrderSchema = new Schema<IOrder>(
 
 OrderSchema.index({ restaurant: 1, status: 1, createdAt: -1 })
 OrderSchema.index({ restaurant: 1, createdAt: -1 })
+OrderSchema.index({ restaurant: 1, paymentMethod: 1, createdAt: -1 })
+OrderSchema.index({ restaurant: 1, paymentStatus: 1, createdAt: -1 })
 OrderSchema.index({ table: 1, createdAt: -1 })
+OrderSchema.index(
+  { restaurant: 1, submissionKey: 1 },
+  { unique: true, partialFilterExpression: { submissionKey: { $type: 'string' } } }
+)
 
 OrderSchema.pre<IOrder>("validate", function (next) {
   if (!this.orderNumber) {

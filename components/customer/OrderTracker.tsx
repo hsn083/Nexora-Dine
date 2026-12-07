@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Check, ChefHat, Copy, Utensils, XCircle } from 'lucide-react'
 import WaiterActions from './WaiterActions'
@@ -30,24 +30,72 @@ const stageOf = (status: string) => (status === 'new' ? 0 : status === 'accepted
 export default function OrderTracker({ orderId, token, currency }: { orderId: string; token: string; currency: string }) {
   const [order, setOrder] = useState<TrackedOrder | null>(null)
   const [error, setError] = useState('')
+  const savedOrder = useRef(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal: AbortSignal) => {
     try {
-      const res = await fetch(`/api/orders/${orderId}/track?token=${encodeURIComponent(token)}`, { cache: 'no-store' })
-      if (!res.ok) throw new Error()
-      const { order } = await res.json()
-      setOrder(order)
+      const res = await fetch(`/api/orders/${orderId}/track?token=${encodeURIComponent(token)}`, {
+        cache: 'no-store',
+        signal,
+      })
+      if (!res.ok) throw new Error(`Order status request failed (${res.status})`)
+      const result: { order: TrackedOrder } = await res.json()
+      setOrder((current) => {
+        if (
+          current &&
+          current.status === result.order.status &&
+          current.paymentStatus === result.order.paymentStatus &&
+          current.rejectionReason === result.order.rejectionReason
+        ) {
+          return current
+        }
+        return result.order
+      })
       setError('')
-      addMyOrder({ id: orderId, token, orderNumber: order.orderNumber, at: Date.now() })
+      if (!savedOrder.current) {
+        addMyOrder({ id: orderId, token, orderNumber: result.order.orderNumber, at: Date.now() })
+        savedOrder.current = true
+      }
+      return result.order
     } catch {
-      setError('We could not load this order.')
+      if (!signal.aborted) setError('We could not load this order.')
+      return null
     }
   }, [orderId, token])
 
   useEffect(() => {
-    load()
-    const t = setInterval(load, 8000)
-    return () => clearInterval(t)
+    let stopped = false
+    let inFlight = false
+    let timeout: ReturnType<typeof setTimeout>
+    const controller = new AbortController()
+
+    const poll = async () => {
+      if (stopped || inFlight || document.visibilityState !== 'visible') return
+      inFlight = true
+      const latest = await load(controller.signal)
+      inFlight = false
+      const terminal =
+        latest &&
+        (latest.status === 'completed' || latest.status === 'rejected') &&
+        latest.paymentStatus !== 'pending'
+      if (!stopped && !terminal && document.visibilityState === 'visible') {
+        timeout = setTimeout(poll, 15_000)
+      }
+    }
+
+    const onVisibilityChange = () => {
+      clearTimeout(timeout)
+      if (document.visibilityState === 'visible') void poll()
+    }
+
+    void poll()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      stopped = true
+      clearTimeout(timeout)
+      controller.abort()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [load])
 
   if (error && !order) return <p className="py-16 text-center text-red-600">{error}</p>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Check, Minus, Plus, ShoppingCart } from 'lucide-react'
-import { useCart } from './CartProvider'
+import { useCartActions } from './CartProvider'
 import { toast } from '@/hooks/use-toast'
 import { cn, formatCurrency } from '@/lib/utils'
 import { getVariationPrice } from '@/lib/menu-pricing'
@@ -18,7 +18,7 @@ interface MenuItemLike {
 }
 
 export default function AddToCartButton({ item, currency = 'PKR' }: { item: MenuItemLike; currency?: string }) {
-  const { addItem } = useCart()
+  const { addItem } = useCartActions()
   const [quantity, setQuantity] = useState(1)
   const [note, setNote] = useState('')
   const [variation, setVariation] = useState<string | null>(item.variations?.[0]?.name ?? null)

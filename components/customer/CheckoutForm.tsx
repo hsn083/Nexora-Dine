@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Banknote, Check, CreditCard, Phone, QrCode, User } from 'lucide-react'
+import { nanoid } from 'nanoid'
 import { useCart } from './CartProvider'
 import { placeOrder } from '@/lib/actions/place-order'
 import { addMyOrder } from '@/lib/my-orders'
 import { cn, formatCurrency } from '@/lib/utils'
+import { TABLE_SESSION_EXPIRED_MESSAGE } from '@/lib/table-session-constants'
 
 interface Props { canPayOnline: boolean; taxRate: number; serviceCharge: number; currency: string }
 
@@ -19,6 +21,7 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const placed = useRef(false) // stops the "empty cart" redirect firing after a successful order
+  const submissionKey = useRef<{ tableId: string; key: string } | null>(null)
 
   useEffect(() => {
     if (ready && isEmpty && !placed.current) router.replace('/menu')
@@ -46,8 +49,26 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
     setError('')
     setSubmitting(true)
     try {
+      const storageKey = `nd_order_submission_${tableId}`
+      let currentSubmissionKey =
+        submissionKey.current?.tableId === tableId ? submissionKey.current.key : null
+      if (!currentSubmissionKey) {
+        try {
+          currentSubmissionKey = sessionStorage.getItem(storageKey)
+        } catch {
+          currentSubmissionKey = null
+        }
+      }
+      if (!currentSubmissionKey) currentSubmissionKey = nanoid(24)
+      submissionKey.current = { tableId, key: currentSubmissionKey }
+      try {
+        sessionStorage.setItem(storageKey, currentSubmissionKey)
+      } catch {
+        // Server-side uniqueness remains active when browser storage is unavailable.
+      }
       const res = await placeOrder({
         tableId,
+        submissionKey: currentSubmissionKey,
         customerName: form.customerName,
         customerPhone: form.customerPhone || undefined,
         paymentMethod,
@@ -62,10 +83,19 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
       })
       if (!res.success) {
         setError(res.error)
+        if (res.error === TABLE_SESSION_EXPIRED_MESSAGE) {
+          window.dispatchEvent(new Event('table-session-refresh'))
+        }
         setSubmitting(false)
         return
       }
       placed.current = true
+      submissionKey.current = null
+      try {
+        sessionStorage.removeItem(storageKey)
+      } catch {
+        // A later retry still resolves to the same order on the server.
+      }
       const { id, trackingToken, orderNumber } = res.order
       addMyOrder({ id, token: trackingToken, orderNumber, at: Date.now() })
       clearCart()

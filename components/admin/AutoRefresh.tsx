@@ -7,10 +7,31 @@ import { useRouter } from 'next/navigation'
 export default function AutoRefresh({ seconds = 15 }: { seconds?: number }) {
   const router = useRouter()
   useEffect(() => {
-    const id = setInterval(() => {
-      if (document.visibilityState === 'visible') router.refresh()
-    }, seconds * 1000)
-    return () => clearInterval(id)
+    let timeout: ReturnType<typeof setTimeout>
+
+    const scheduleRefresh = () => {
+      clearTimeout(timeout)
+      if (document.visibilityState !== 'visible') return
+      timeout = setTimeout(() => {
+        router.refresh()
+        scheduleRefresh()
+      }, seconds * 1000)
+    }
+
+    const onVisibilityChange = () => {
+      clearTimeout(timeout)
+      if (document.visibilityState === 'visible') {
+        router.refresh()
+        scheduleRefresh()
+      }
+    }
+
+    scheduleRefresh()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      clearTimeout(timeout)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [router, seconds])
   return null
 }

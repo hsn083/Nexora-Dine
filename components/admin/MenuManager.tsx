@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import { Pencil, Plus, Trash2, Utensils } from 'lucide-react'
 import Modal from './Modal'
 import { Badge } from '@/components/ui/badge'
@@ -39,7 +40,8 @@ export default function MenuManager({ items, categories, currency }: { items: It
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const catName = (id: string) => categories.find((c) => c._id === id)?.name ?? '—'
+  const categoryNames = useMemo(() => new Map(categories.map((category) => [category._id, category.name])), [categories])
+  const catName = (id: string) => categoryNames.get(id) ?? '—'
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   const openForm = (it: Item | 'new') => {
@@ -130,8 +132,8 @@ export default function MenuManager({ items, categories, currency }: { items: It
                 <tr key={it._id}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-brand-goldLight overflow-hidden flex items-center justify-center shrink-0">
-                        {it.imageUrl ? <img src={it.imageUrl} alt="" className="w-full h-full object-cover" /> : <Utensils className="w-4 h-4 text-brand-gold" />}
+                      <div className="relative w-10 h-10 rounded-lg bg-brand-goldLight overflow-hidden flex items-center justify-center shrink-0">
+                        {it.imageUrl ? <Image src={it.imageUrl} alt="" fill sizes="40px" className="object-cover" /> : <Utensils className="w-4 h-4 text-brand-gold" />}
                       </div>
                       <div><p className="font-medium text-ink">{it.name}</p><div className="flex gap-1 mt-0.5">{it.isFeatured && <Badge className="text-[10px]">Featured</Badge>}{it.isVegetarian && <Badge variant="success" className="text-[10px]">Veg</Badge>}</div></div>
                     </div>
@@ -174,7 +176,7 @@ export default function MenuManager({ items, categories, currency }: { items: It
             <div>
               <label className="label" htmlFor="m-img">Image</label>
               <div className="flex items-center gap-3">
-                {form.imageUrl && <img src={form.imageUrl} alt="" className="w-14 h-14 rounded-lg object-cover" />}
+                {form.imageUrl && <Image src={form.imageUrl} alt="" width={56} height={56} className="rounded-lg object-cover" />}
                 <input id="m-img" type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} className="text-sm" />
               </div>
               {uploading && <p className="text-xs text-gray-400 mt-1">Uploading…</p>}

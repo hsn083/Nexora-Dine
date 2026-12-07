@@ -5,6 +5,7 @@ import { BellRing, GlassWater, HandHelping, X } from 'lucide-react'
 import { useCart } from './CartProvider'
 import { api } from '@/lib/client-api'
 import { toast } from '@/hooks/use-toast'
+import { TABLE_SESSION_EXPIRED_MESSAGE } from '@/lib/table-session-constants'
 
 const OPTIONS = [
   { type: 'call_waiter', label: 'Call waiter', icon: BellRing },
@@ -25,7 +26,11 @@ export default function WaiterButton() {
       toast({ title: 'Request sent', description: 'A waiter will be with you shortly.' })
       setOpen(false)
     } catch (e) {
-      toast({ title: 'Could not send request', description: (e as Error).message, variant: 'error' })
+      const message = (e as Error).message
+      if (message === TABLE_SESSION_EXPIRED_MESSAGE) {
+        window.dispatchEvent(new Event('table-session-refresh'))
+      }
+      toast({ title: 'Could not send request', description: message, variant: 'error' })
     } finally {
       setBusy(false)
     }

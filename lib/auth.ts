@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ADMIN_COOKIE, verifyAdminToken, type AdminSession } from './jwt'
@@ -33,7 +34,7 @@ export async function clearAdminCookie(): Promise<void> {
 }
 
 /** Returns the verified admin session from the cookie, or null. */
-export async function getCurrentAdmin(): Promise<AdminSession | null> {
+export const getCurrentAdmin = cache(async (): Promise<AdminSession | null> => {
   const store = await cookies()
   const token = store.get(ADMIN_COOKIE)?.value
   if (!token) return null
@@ -55,7 +56,7 @@ export async function getCurrentAdmin(): Promise<AdminSession | null> {
     role: admin.role,
     restaurantId: admin.restaurant.toString(),
   }
-}
+})
 
 /** For admin pages (server components): the session, or redirect to the login page. */
 export async function requireAdminPage(): Promise<AdminSession> {

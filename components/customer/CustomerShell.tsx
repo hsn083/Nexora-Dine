@@ -6,6 +6,7 @@ import { ChefHat, ChevronLeft, ClipboardList, Home, ShoppingCart, UtensilsCrosse
 import { useCart } from './CartProvider'
 import { cn } from '@/lib/utils'
 import WaiterButton from './WaiterButton'
+import TableSessionMonitor from './TableSessionMonitor'
 
 const TABS = [
   { href: '/', label: 'Home', icon: Home },
@@ -61,6 +62,7 @@ export default function CustomerShell({ name, children }: { name: string; childr
           </div>
         </header>
 
+        <TableSessionMonitor />
         <main className="px-4 pb-28 pt-5">{children}</main>
 
         <WaiterButton />

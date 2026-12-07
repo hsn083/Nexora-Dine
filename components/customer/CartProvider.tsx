@@ -35,8 +35,18 @@ interface CartContextType {
   isEmpty: boolean
 }
 
+interface CartActions {
+  setTable: (tableId: string, tableNumber: string | number) => void
+  clearTable: () => void
+  addItem: (item: CartItem) => void
+  updateQuantity: (index: number, quantity: number) => void
+  removeItem: (index: number) => void
+  clearCart: () => void
+}
+
 const STORAGE_KEY = 'nd_cart'
 const CartContext = createContext<CartContextType | undefined>(undefined)
+const CartActionsContext = createContext<CartActions | undefined>(undefined)
 
 const sameLine = (a: CartItem, b: CartItem) =>
   a.menuItemId === b.menuItemId &&
@@ -111,11 +121,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, tableNumber, tableId, ready, setTable, clearTable, addItem, updateQuantity, removeItem, clearCart])
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+  const actions = useMemo<CartActions>(
+    () => ({ setTable, clearTable, addItem, updateQuantity, removeItem, clearCart }),
+    [setTable, clearTable, addItem, updateQuantity, removeItem, clearCart]
+  )
+
+  return (
+    <CartActionsContext.Provider value={actions}>
+      <CartContext.Provider value={value}>{children}</CartContext.Provider>
+    </CartActionsContext.Provider>
+  )
 }
 
 export const useCart = (): CartContextType => {
   const ctx = useContext(CartContext)
   if (!ctx) throw new Error('useCart must be used within CartProvider')
+  return ctx
+}
+
+export const useCartActions = (): CartActions => {
+  const ctx = useContext(CartActionsContext)
+  if (!ctx) throw new Error('useCartActions must be used within CartProvider')
   return ctx
 }

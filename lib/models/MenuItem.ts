@@ -63,6 +63,7 @@ MenuItemSchema.index({ restaurant: 1, slug: 1 }, { unique: true })
 MenuItemSchema.index({ restaurant: 1, category: 1 })
 MenuItemSchema.index({ restaurant: 1, isAvailable: 1, isFeatured: 1 })
 MenuItemSchema.index({ restaurant: 1, displayOrder: 1 })
+MenuItemSchema.index({ restaurant: 1, isAvailable: 1, displayOrder: 1, name: 1 })
 MenuItemSchema.index({ name: 'text', description: 'text' })
 
 export const MenuItem: Model<IMenuItem> =

@@ -27,7 +27,7 @@ export const getRequestRestaurant = cache(async () => {
   return getCurrentRestaurant(h.get('host') ?? undefined)
 })
 
-export async function getRestaurantById(id: string) {
+export const getRestaurantById = cache(async (id: string) => {
   await connectToDatabase()
   return Restaurant.findById(id).lean()
-}
+})

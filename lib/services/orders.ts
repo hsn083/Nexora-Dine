@@ -4,10 +4,27 @@ import Order, { type IOrder } from '../models/Order'
 import Payment from '../models/Payment'
 import { escapeRegex, isValidObjectId } from '../utils'
 
+const ORDER_LIST_FIELDS =
+  '_id orderNumber tableNumber customer.name customer.phone items.name items.quantity items.variations.name total paymentMethod paymentStatus status createdAt'
+
 export async function getOrderForTracking(orderId: string, trackingToken: string) {
   await connectToDatabase()
   if (!isValidObjectId(orderId) || !trackingToken) return null
-  return Order.findOne({ _id: orderId, trackingToken }).lean()
+  return Order.findOne({ _id: orderId, trackingToken })
+    .select('_id orderNumber tableNumber trackingToken status paymentStatus paymentMethod total items.name items.quantity items.price items.variations.name rejectionReason customer.name customer.phone createdAt updatedAt')
+    .lean()
+}
+
+export async function getOrdersForTracking(requested: { id: string; token: string }[]) {
+  await connectToDatabase()
+  const valid = requested.filter((item) => isValidObjectId(item.id) && item.token.length > 0)
+  if (valid.length === 0) return []
+
+  return Order.find({
+    $or: valid.map(({ id, token }) => ({ _id: id, trackingToken: token })),
+  })
+    .select('_id status total')
+    .lean()
 }
 
 export type OrderFilters = {
@@ -34,12 +51,16 @@ export async function listOrders(restaurantId: string, filters: OrderFilters = {
     if (filters.from) query.createdAt.$gte = new Date(filters.from)
     if (filters.to) query.createdAt.$lte = new Date(filters.to)
   }
-  return Order.find(query).sort({ createdAt: -1 }).limit(limit).lean()
+  return Order.find(query).select(ORDER_LIST_FIELDS).sort({ createdAt: -1 }).limit(limit).lean()
 }
 
 export async function getRecentOrders(restaurantId: string, limit = 8) {
   await connectToDatabase()
-  return Order.find({ restaurant: restaurantId }).sort({ createdAt: -1 }).limit(limit).lean()
+  return Order.find({ restaurant: restaurantId })
+    .select(ORDER_LIST_FIELDS)
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .lean()
 }
 
 export async function updateOrderStatus(

@@ -13,23 +13,28 @@ export async function getDashboardStats(restaurantId: string) {
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
-  const revenue = async (since?: Date) => {
-    const match: Record<string, unknown> = { restaurant: rid, paymentStatus: 'paid' }
-    if (since) match.createdAt = { $gte: since }
-    const [row] = await Order.aggregate([{ $match: match }, { $group: { _id: null, total: { $sum: '$total' } } }])
-    return (row?.total as number) || 0
-  }
-
-  const [totalOrders, todayOrders, pendingOrders, completedOrders, activeTables, totalRevenue, todayRevenue, monthRevenue, popularItems] =
+  const [totalOrders, todayOrders, pendingOrders, completedOrders, activeTables, revenue, popularItems] =
     await Promise.all([
       Order.countDocuments({ restaurant: rid }),
       Order.countDocuments({ restaurant: rid, createdAt: { $gte: todayStart } }),
       Order.countDocuments({ restaurant: rid, status: 'new' }),
       Order.countDocuments({ restaurant: rid, status: 'completed' }),
       Table.countDocuments({ restaurant: rid, isActive: true, status: 'active' }),
-      revenue(),
-      revenue(todayStart),
-      revenue(monthStart),
+      Order.aggregate([
+        { $match: { restaurant: rid, paymentStatus: 'paid' } },
+        {
+          $group: {
+            _id: null,
+            totalRevenue: { $sum: '$total' },
+            todayRevenue: {
+              $sum: { $cond: [{ $gte: ['$createdAt', todayStart] }, '$total', 0] },
+            },
+            monthRevenue: {
+              $sum: { $cond: [{ $gte: ['$createdAt', monthStart] }, '$total', 0] },
+            },
+          },
+        },
+      ]),
       Order.aggregate([
         { $match: { restaurant: rid, status: { $ne: 'rejected' } } },
         { $unwind: '$items' },
@@ -38,10 +43,12 @@ export async function getDashboardStats(restaurantId: string) {
         { $limit: 5 },
       ]),
     ])
+  const revenueStats = revenue[0] ?? { totalRevenue: 0, todayRevenue: 0, monthRevenue: 0 }
 
   return {
     totalOrders, todayOrders, pendingOrders, completedOrders,
-    totalRevenue, todayRevenue, monthRevenue, activeTables,
+    totalRevenue: revenueStats.totalRevenue, todayRevenue: revenueStats.todayRevenue,
+    monthRevenue: revenueStats.monthRevenue, activeTables,
     popularItems: popularItems as { _id: string; count: number }[],
   }
 }

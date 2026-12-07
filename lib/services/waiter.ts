@@ -26,7 +26,19 @@ export async function createWaiterRequest(data: {
 
 export async function listWaiterRequests(restaurantId: string) {
   await connectToDatabase()
-  return WaiterRequest.find({ restaurant: restaurantId }).sort({ status: -1, createdAt: -1 }).limit(100).lean()
+  const [pending, completed] = await Promise.all([
+    WaiterRequest.find({ restaurant: restaurantId, status: 'pending' })
+      .select('_id tableNumber type status note createdAt')
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean(),
+    WaiterRequest.find({ restaurant: restaurantId, status: 'completed' })
+      .select('_id tableNumber type status note createdAt')
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean(),
+  ])
+  return [...pending, ...completed].slice(0, 100)
 }
 
 export async function completeWaiterRequest(id: string, restaurantId: string, adminId?: string) {

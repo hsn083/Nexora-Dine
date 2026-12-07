@@ -31,6 +31,7 @@ const WaiterRequestSchema = new Schema<IWaiterRequest>(
 )
 
 WaiterRequestSchema.index({ restaurant: 1, status: 1, createdAt: -1 })
+WaiterRequestSchema.index({ restaurant: 1, createdAt: -1 })
 WaiterRequestSchema.index({ table: 1, createdAt: -1 })
 
 export const WaiterRequest: Model<IWaiterRequest> =

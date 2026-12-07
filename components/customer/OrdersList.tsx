@@ -17,15 +17,28 @@ export default function OrdersList({ currency }: { currency: string }) {
   useEffect(() => {
     const mine = getMyOrders()
     setOrders(mine)
-    mine.slice(0, 10).forEach(async (o) => {
+    const requested = mine.slice(0, 10)
+    if (requested.length === 0) return
+
+    const controller = new AbortController()
+    const loadStatuses = async () => {
       try {
-        const res = await fetch(`/api/orders/${o.id}/track?token=${encodeURIComponent(o.token)}`, { cache: 'no-store' })
-        if (res.ok) {
-          const { order } = await res.json()
-          setLive((p) => ({ ...p, [o.id]: { status: order.status, total: order.total } }))
-        }
-      } catch {}
-    })
+        const response = await fetch('/api/orders/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orders: requested.map(({ id, token }) => ({ id, token })) }),
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error(`Order status request failed (${response.status})`)
+        const result: { orders: Array<{ id: string; status: string; total: number }> } = await response.json()
+        setLive(Object.fromEntries(result.orders.map((order) => [order.id, { status: order.status, total: order.total }])))
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('Failed to load order statuses', error)
+      }
+    }
+
+    void loadStatuses()
+    return () => controller.abort()
   }, [])
 
   if (!orders) return null

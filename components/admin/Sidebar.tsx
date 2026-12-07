@@ -10,13 +10,13 @@ import { cn } from '@/lib/utils'
 
 const NAV = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-  { name: 'Orders', href: '/admin/orders', icon: ShoppingCart },
+  { name: 'Orders', href: '/admin/orders', icon: ShoppingCart, notification: 'orders' as const },
   { name: 'Menu', href: '/admin/menu', icon: Utensils },
   { name: 'Categories', href: '/admin/categories', icon: LayoutGrid },
   { name: 'Tables', href: '/admin/tables', icon: Building },
   { name: 'QR Codes', href: '/admin/qr-codes', icon: QrCode },
   { name: 'Customers', href: '/admin/customers', icon: Users },
-  { name: 'Waiter Requests', href: '/admin/waiter-requests', icon: Headset },
+  { name: 'Waiter Requests', href: '/admin/waiter-requests', icon: Headset, notification: 'waiterRequests' as const },
   { name: 'Payments', href: '/admin/payments', icon: CreditCard },
   { name: 'Reports', href: '/admin/reports', icon: BarChart3 },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
@@ -28,9 +28,18 @@ interface Props {
   open: boolean
   onClose: () => void
   onLogout: () => void
+  orderNotifications: number
+  waiterRequestNotifications: number
 }
 
-export default function Sidebar({ restaurantName, open, onClose, onLogout }: Props) {
+export default function Sidebar({
+  restaurantName,
+  open,
+  onClose,
+  onLogout,
+  orderNotifications,
+  waiterRequestNotifications,
+}: Props) {
   const pathname = usePathname()
   const isActive = (href: string) => (href === '/admin' ? pathname === href : pathname.startsWith(href))
 
@@ -55,15 +64,30 @@ export default function Sidebar({ restaurantName, open, onClose, onLogout }: Pro
         </div>
 
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-          {NAV.map(({ name, href, icon: Icon }) => {
+          {NAV.map(({ name, href, icon: Icon, notification }) => {
             const active = isActive(href)
+            const notificationCount =
+              notification === 'orders'
+                ? orderNotifications
+                : notification === 'waiterRequests'
+                  ? waiterRequestNotifications
+                  : 0
             return (
               <Link key={href} href={href} onClick={onClose}
                 className={cn('flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium',
                   active ? 'bg-soft-indigo text-primary' : 'text-gray-600 hover:bg-gray-50 hover:text-ink')}>
                 <Icon className={cn('w-5 h-5 shrink-0', active ? 'text-primary' : 'text-gray-400')} />
                 {name}
-                {active && <ChevronRight className="w-3.5 h-3.5 ml-auto" />}
+                {(notificationCount > 0 || active) && (
+                  <span className="ml-auto flex items-center gap-2">
+                    {notificationCount > 0 && (
+                      <span className="min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none flex items-center justify-center">
+                        {notificationCount}
+                      </span>
+                    )}
+                    {active && <ChevronRight className="w-3.5 h-3.5" />}
+                  </span>
+                )}
               </Link>
             )
           })}
