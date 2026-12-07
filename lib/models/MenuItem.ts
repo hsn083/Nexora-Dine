@@ -7,7 +7,8 @@ export interface IMenuItemAddOn {
 
 export interface IMenuItemVariation {
   name: string
-  priceAdjustment: number
+  price?: number
+  priceAdjustment?: number
 }
 
 export interface IMenuItem extends Document {
@@ -44,7 +45,8 @@ const MenuItemSchema = new Schema<IMenuItem>(
     variations: [
       {
         name: { type: String, required: true, trim: true },
-        priceAdjustment: { type: Number, default: 0 },
+        price: { type: Number, min: 0 },
+        priceAdjustment: { type: Number },
       },
     ],
     addOns: [

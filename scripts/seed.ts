@@ -57,10 +57,10 @@ async function seed() {
   const base = { restaurant: restaurant._id, isAvailable: true, isFeatured: false, isVegetarian: false }
   await MenuItem.create([
     { ...base, category: main._id, name: 'Chicken Biryani', slug: 'chicken-biryani', description: 'Fragrant basmati rice with tender chicken and spices.', price: 1200, isFeatured: true, labels: ['Signature'], displayOrder: 1,
-      variations: [{ name: 'Full', priceAdjustment: 0 }, { name: 'Half', priceAdjustment: -400 }],
+      variations: [{ name: 'Full', price: 1200 }, { name: 'Half', price: 800 }],
       addOns: [{ name: 'Extra Chicken', price: 200 }, { name: 'Raita', price: 100 }] },
     { ...base, category: main._id, name: 'Beef Karahi', slug: 'beef-karahi', description: 'Traditional beef karahi cooked with tomatoes and green chilies.', price: 1400, isFeatured: true, labels: ['Spicy'], displayOrder: 2,
-      variations: [{ name: 'Full', priceAdjustment: 0 }, { name: 'Half', priceAdjustment: -500 }],
+      variations: [{ name: 'Full', price: 1400 }, { name: 'Half', price: 900 }],
       addOns: [{ name: 'Naan', price: 120 }] },
     { ...base, category: main._id, name: 'Paneer Tikka', slug: 'paneer-tikka', description: 'Grilled cottage cheese with spices and mint chutney.', price: 650, isAvailable: false, isVegetarian: true, labels: ['Veg'], displayOrder: 3 },
     { ...base, category: fast._id, name: 'Zinger Burger', slug: 'zinger-burger', description: 'Crispy chicken fillet with lettuce and special sauce.', price: 450, labels: ['Popular'], displayOrder: 1,

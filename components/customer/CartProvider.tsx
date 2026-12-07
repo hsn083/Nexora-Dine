@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 export interface CartAddOn { name: string; price: number }
-export interface CartVariation { name: string; priceAdjustment: number }
+export interface CartVariation { name: string; price?: number; priceAdjustment?: number }
 
 export interface CartItem {
   menuItemId: string

@@ -5,6 +5,7 @@ import { Check, Minus, Plus, ShoppingCart } from 'lucide-react'
 import { useCart } from './CartProvider'
 import { toast } from '@/hooks/use-toast'
 import { cn, formatCurrency } from '@/lib/utils'
+import { getVariationPrice } from '@/lib/menu-pricing'
 
 interface MenuItemLike {
   _id: string
@@ -12,7 +13,7 @@ interface MenuItemLike {
   price: number
   imageUrl?: string
   isAvailable: boolean
-  variations?: { name: string; priceAdjustment: number }[]
+  variations?: { name: string; price?: number; priceAdjustment?: number }[]
   addOns?: { name: string; price: number }[]
 }
 
@@ -25,7 +26,8 @@ export default function AddToCartButton({ item, currency = 'PKR' }: { item: Menu
 
   const chosenVariation = item.variations?.find((v) => v.name === variation)
   const chosenAddOns = (item.addOns ?? []).filter((a) => addOnNames.includes(a.name))
-  const unitPrice = item.price + (chosenVariation?.priceAdjustment ?? 0) + chosenAddOns.reduce((s, a) => s + a.price, 0)
+  const variationPrice = chosenVariation ? getVariationPrice(item.price, chosenVariation) : item.price
+  const unitPrice = variationPrice + chosenAddOns.reduce((s, a) => s + a.price, 0)
   const toggleAddOn = (n: string) => setAddOnNames((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]))
 
   const handleAdd = () => {
@@ -35,7 +37,7 @@ export default function AddToCartButton({ item, currency = 'PKR' }: { item: Menu
       price: unitPrice,
       quantity,
       imageUrl: item.imageUrl,
-      variations: chosenVariation ? [{ name: chosenVariation.name, priceAdjustment: chosenVariation.priceAdjustment }] : [],
+      variations: chosenVariation ? [{ name: chosenVariation.name, price: variationPrice }] : [],
       addOns: chosenAddOns.map((a) => ({ name: a.name, price: a.price })),
       specialInstructions: note.trim() || undefined,
     })
@@ -55,7 +57,7 @@ export default function AddToCartButton({ item, currency = 'PKR' }: { item: Menu
           <div className="flex flex-wrap gap-2">
             {item.variations.map((v) => (
               <button key={v.name} type="button" onClick={() => setVariation(v.name)} className={pill(variation === v.name)}>
-                {v.name}{v.priceAdjustment !== 0 && <span className="ml-1 text-xs opacity-80">({v.priceAdjustment > 0 ? '+' : ''}{v.priceAdjustment})</span>}
+                {v.name}<span className="ml-1 text-xs opacity-80">({formatCurrency(getVariationPrice(item.price, v), currency)})</span>
               </button>
             ))}
           </div>

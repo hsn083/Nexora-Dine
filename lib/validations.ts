@@ -29,8 +29,8 @@ export const menuItemSchema = z.object({
   variations: z
     .array(
       z.object({
-        name: z.string().min(1),
-        priceAdjustment: z.coerce.number().default(0),
+        name: z.string().trim().min(1),
+        price: z.coerce.number().min(0),
       })
     )
     .default([]),
@@ -66,7 +66,7 @@ export const orderCreateSchema = z.object({
         price: z.coerce.number().min(0),
         quantity: z.coerce.number().min(1),
         variations: z
-          .array(z.object({ name: z.string(), priceAdjustment: z.coerce.number().default(0) }))
+          .array(z.object({ name: z.string(), price: z.coerce.number().min(0) }))
           .default([]),
         addOns: z
           .array(z.object({ name: z.string(), price: z.coerce.number().min(0) }))

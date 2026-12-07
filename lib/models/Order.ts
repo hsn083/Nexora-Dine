@@ -6,7 +6,7 @@ export interface IOrderItem {
   name: string
   price: number
   quantity: number
-  variations?: Array<{ name: string; priceAdjustment: number }>
+  variations?: Array<{ name: string; price?: number; priceAdjustment?: number }>
   addOns?: Array<{ name: string; price: number }>
   specialInstructions?: string
 }
@@ -67,7 +67,7 @@ const OrderSchema = new Schema<IOrder>(
         name: { type: String, required: true },
         price: { type: Number, required: true, min: 0 },
         quantity: { type: Number, required: true, min: 1 },
-        variations: [{ name: String, priceAdjustment: Number }],
+        variations: [{ name: String, price: Number, priceAdjustment: Number }],
         addOns: [{ name: String, price: Number }],
         specialInstructions: { type: String, trim: true },
       },

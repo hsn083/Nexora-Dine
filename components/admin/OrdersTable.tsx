@@ -9,7 +9,7 @@ type Row = {
   orderNumber: string
   tableNumber: string | number
   customer: { name: string; phone?: string }
-  items: { name: string; quantity: number }[]
+  items: { name: string; quantity: number; variations?: { name: string }[] }[]
   total: number
   paymentMethod: string
   paymentStatus: string
@@ -32,7 +32,7 @@ export default function OrdersTable({ orders, currency }: { orders: Row[]; curre
                 <td className="px-4 py-3 font-semibold text-ink whitespace-nowrap">{o.orderNumber}</td>
                 <td className="px-4 py-3">{o.tableNumber}</td>
                 <td className="px-4 py-3"><p className="text-ink">{o.customer.name}</p>{o.customer.phone && <p className="text-xs text-gray-400">{o.customer.phone}</p>}</td>
-                <td className="px-4 py-3 text-gray-600 min-w-[160px]">{o.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}</td>
+                <td className="px-4 py-3 text-gray-600 min-w-[160px]">{o.items.map((i) => `${i.name}${i.variations?.length ? ` (${i.variations.map((v) => v.name).join(', ')})` : ''} ×${i.quantity}`).join(', ')}</td>
                 <td className="px-4 py-3 font-medium whitespace-nowrap">{formatCurrency(o.total, currency)}</td>
                 <td className="px-4 py-3 whitespace-nowrap"><span className="capitalize text-gray-600">{o.paymentMethod}</span> <Badge variant={PAYMENT_VARIANT[o.paymentStatus] ?? 'default'}>{o.paymentStatus}</Badge></td>
                 <td className="px-4 py-3"><OrderStatusDropdown orderId={o._id} currentStatus={o.status} /></td>

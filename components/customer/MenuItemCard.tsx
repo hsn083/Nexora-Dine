@@ -5,6 +5,7 @@ import { Plus, Utensils } from 'lucide-react'
 import { useCart } from './CartProvider'
 import { toast } from '@/hooks/use-toast'
 import { formatCurrency } from '@/lib/utils'
+import { getMenuStartingPrice } from '@/lib/menu-pricing'
 
 export type CardItem = {
   _id: string
@@ -13,7 +14,7 @@ export type CardItem = {
   price: number
   imageUrl?: string
   isVegetarian?: boolean
-  variations?: unknown[]
+  variations?: { name: string; price?: number; priceAdjustment?: number }[]
   addOns?: unknown[]
 }
 
@@ -43,7 +44,7 @@ export default function MenuItemCard({ item, currency }: { item: CardItem; curre
       <div className="flex items-end justify-between gap-2 p-3">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold text-ink">{item.name}</h3>
-          <p className="text-sm font-bold text-brand-purple">{formatCurrency(item.price, currency)}</p>
+          <p className="text-sm font-bold text-brand-purple">{item.variations?.length ? 'From ' : ''}{formatCurrency(getMenuStartingPrice(item), currency)}</p>
         </div>
         {hasOptions ? (
           <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-purple text-white"><Plus className="h-4 w-4" /></span>

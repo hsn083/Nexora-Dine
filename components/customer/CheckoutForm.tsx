@@ -105,7 +105,10 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
         <div className="space-y-2 rounded-2xl bg-white p-4 text-sm shadow-soft ring-1 ring-gray-100">
           {items.map((it, i) => (
             <div key={i} className="flex justify-between gap-3">
-              <span className="text-gray-700">{it.name} <span className="text-gray-400">x{it.quantity}</span></span>
+              <span className="text-gray-700">
+                {it.name} {!!it.variations?.length && <span className="text-gray-500">({it.variations.map((v) => v.name).join(', ')})</span>}
+                <span className="text-gray-400"> x{it.quantity}</span>
+              </span>
               <span className="font-medium">{formatCurrency(it.price * it.quantity, currency)}</span>
             </div>
           ))}

@@ -11,6 +11,7 @@ import Payment from '../models/Payment'
 import Customer from '../models/Customer'
 import Table from '../models/Table'
 import { isValidObjectId } from '../utils'
+import { getVariationPrice } from '../menu-pricing'
 
 /**
  * The client only says WHAT was ordered (ids + chosen option names + quantity).
@@ -82,7 +83,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     for (const v of line.variations) {
       const found = menuItem.variations?.find((x) => x.name === v.name)
       if (!found) return fail(`Invalid option for ${menuItem.name}`)
-      variations.push({ name: found.name, priceAdjustment: found.priceAdjustment })
+      variations.push({ name: found.name, price: getVariationPrice(menuItem.price, found) })
     }
     const addOns = []
     for (const a of line.addOns) {
@@ -91,10 +92,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       addOns.push({ name: found.name, price: found.price })
     }
 
-    const unitPrice =
-      menuItem.price +
-      variations.reduce((s, v) => s + v.priceAdjustment, 0) +
-      addOns.reduce((s, a) => s + a.price, 0)
+    const unitPrice = (variations[0]?.price ?? menuItem.price) + addOns.reduce((s, a) => s + a.price, 0)
     subtotal += unitPrice * line.quantity
 
     orderItems.push({

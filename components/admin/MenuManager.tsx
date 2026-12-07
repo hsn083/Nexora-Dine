@@ -11,11 +11,12 @@ import { Input } from '@/components/ui/input'
 import { api } from '@/lib/client-api'
 import { toast } from '@/hooks/use-toast'
 import { formatCurrency, slugify } from '@/lib/utils'
+import { getMenuStartingPrice, getVariationPrice } from '@/lib/menu-pricing'
 
 type Item = {
   _id: string; category: string; name: string; slug: string; description?: string; price: number; imageUrl?: string
   isAvailable: boolean; isFeatured: boolean; isVegetarian: boolean; labels: string[]; displayOrder: number
-  variations: { name: string; priceAdjustment: number }[]; addOns: { name: string; price: number }[]
+  variations: { name: string; price?: number; priceAdjustment?: number }[]; addOns: { name: string; price: number }[]
 }
 type Cat = { _id: string; name: string }
 
@@ -48,7 +49,7 @@ export default function MenuManager({ items, categories, currency }: { items: It
           name: it.name, slug: it.slug, categoryId: it.category, price: it.price, description: it.description ?? '', imageUrl: it.imageUrl ?? '',
           displayOrder: it.displayOrder, isAvailable: it.isAvailable, isFeatured: it.isFeatured, isVegetarian: it.isVegetarian,
           labels: it.labels.join(', '),
-          variations: toLines(it.variations.map((v) => ({ name: v.name, v: v.priceAdjustment }))),
+          variations: toLines(it.variations.map((v) => ({ name: v.name, v: getVariationPrice(it.price, v) }))),
           addOns: toLines(it.addOns.map((a) => ({ name: a.name, v: a.price }))),
         })
     setEditing(it)
@@ -79,7 +80,7 @@ export default function MenuManager({ items, categories, currency }: { items: It
         description: form.description, imageUrl: form.imageUrl, displayOrder: form.displayOrder,
         isAvailable: form.isAvailable, isFeatured: form.isFeatured, isVegetarian: form.isVegetarian,
         labels: form.labels.split(',').map((l) => l.trim()).filter(Boolean),
-        variations: parseLines(form.variations).map((r) => ({ name: r.name, priceAdjustment: r.value })),
+        variations: parseLines(form.variations).map((r) => ({ name: r.name, price: r.value })),
         addOns: parseLines(form.addOns).map((r) => ({ name: r.name, price: Math.max(0, r.value) })),
       }
       if (editing === 'new') await api('/api/admin/menu', 'POST', body)
@@ -136,7 +137,7 @@ export default function MenuManager({ items, categories, currency }: { items: It
                     </div>
                   </td>
                   <td className="px-4 py-3 text-gray-600">{catName(it.category)}</td>
-                  <td className="px-4 py-3 font-medium whitespace-nowrap">{formatCurrency(it.price, currency)}</td>
+                  <td className="px-4 py-3 font-medium whitespace-nowrap">{it.variations.length > 0 && 'From '}{formatCurrency(getMenuStartingPrice(it), currency)}</td>
                   <td className="px-4 py-3">
                     <button onClick={() => toggleAvailable(it)} aria-label="Toggle availability" className={`relative w-10 h-6 rounded-full transition-colors ${it.isAvailable ? 'bg-brand-purple' : 'bg-gray-300'}`}>
                       <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${it.isAvailable ? 'translate-x-4' : ''}`} />
@@ -165,7 +166,7 @@ export default function MenuManager({ items, categories, currency }: { items: It
                 {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
               </select>
             </div>
-            <Input label={`Price (${currency})`} type="number" min={0} step="1" required value={form.price} onChange={(e) => set('price', Number(e.target.value))} />
+            <Input label={`Base price (used if no sizes) (${currency})`} type="number" min={0} step="1" required value={form.price} onChange={(e) => set('price', Number(e.target.value))} />
             <div>
               <label className="label" htmlFor="m-desc">Description</label>
               <textarea id="m-desc" className="input min-h-[80px]" value={form.description} onChange={(e) => set('description', e.target.value)} />
@@ -180,8 +181,8 @@ export default function MenuManager({ items, categories, currency }: { items: It
             </div>
             <Input label="Labels (comma separated)" placeholder="Spicy, Signature" value={form.labels} onChange={(e) => set('labels', e.target.value)} />
             <div>
-              <label className="label" htmlFor="m-var">Variations — one per line as “Name: price change”</label>
-              <textarea id="m-var" className="input min-h-[70px] font-mono text-sm" placeholder={'Full: 0\nHalf: -400'} value={form.variations} onChange={(e) => set('variations', e.target.value)} />
+              <label className="label" htmlFor="m-var">Sizes and prices — one per line as “Size: price”</label>
+              <textarea id="m-var" className="input min-h-[70px] font-mono text-sm" placeholder={'Small: 500\nMedium: 800\nLarge: 1100'} value={form.variations} onChange={(e) => set('variations', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="m-add">Add-ons — one per line as “Name: price”</label>

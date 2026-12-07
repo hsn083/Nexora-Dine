@@ -18,7 +18,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       paymentStatus: order.paymentStatus,
       paymentMethod: order.paymentMethod,
       total: order.total,
-      items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+      items: order.items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity,
+        price: i.price,
+        variations: i.variations?.map((variation) => ({ name: variation.name })) ?? [],
+      })),
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       rejectionReason: order.rejectionReason,

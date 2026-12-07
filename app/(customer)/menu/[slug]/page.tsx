@@ -6,6 +6,7 @@ import { getRequestRestaurant } from '@/lib/services/restaurant'
 import { getMenuItemBySlug } from '@/lib/services/menu'
 import { formatCurrency } from '@/lib/utils'
 import { serialize } from '@/lib/serialize'
+import { getMenuStartingPrice } from '@/lib/menu-pricing'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -24,6 +25,7 @@ export default async function MenuItemPage({ params }: Props) {
   if (!found) notFound()
   const item = serialize(found)
   const currency = restaurant.currency || 'PKR'
+  const startingPrice = getMenuStartingPrice(item)
 
   return (
     <div className="-mx-4 -mt-5">
@@ -35,7 +37,7 @@ export default async function MenuItemPage({ params }: Props) {
         <div>
           <div className="flex items-start justify-between gap-3">
             <h1 className="text-2xl font-bold text-ink">{item.name}</h1>
-            <span className="shrink-0 text-xl font-bold text-brand-purple">{formatCurrency(item.price, currency)}</span>
+            <span className="shrink-0 text-xl font-bold text-brand-purple">{item.variations?.length ? 'From ' : ''}{formatCurrency(startingPrice, currency)}</span>
           </div>
           {(item.isVegetarian || !!item.labels?.length) && (
             <div className="mt-2 flex flex-wrap gap-1.5">

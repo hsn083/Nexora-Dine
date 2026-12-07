@@ -18,7 +18,7 @@ const schema = z.object({
   isVegetarian: z.boolean().optional(),
   labels: z.array(z.string()).optional(),
   displayOrder: z.coerce.number().optional(),
-  variations: z.array(z.object({ name: z.string().min(1), priceAdjustment: z.coerce.number().default(0) })).optional(),
+  variations: z.array(z.object({ name: z.string().trim().min(1), price: z.coerce.number().min(0) })).optional(),
   addOns: z.array(z.object({ name: z.string().min(1), price: z.coerce.number().min(0) })).optional(),
 })
 

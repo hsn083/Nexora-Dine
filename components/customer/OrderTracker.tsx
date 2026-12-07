@@ -16,7 +16,7 @@ type TrackedOrder = {
   paymentStatus: string
   paymentMethod: string
   total: number
-  items: { name: string; quantity: number; price: number }[]
+  items: { name: string; quantity: number; price: number; variations?: { name: string }[] }[]
   rejectionReason?: string
 }
 
@@ -101,7 +101,10 @@ export default function OrderTracker({ orderId, token, currency }: { orderId: st
 
       <div className="space-y-2 rounded-2xl bg-white p-4 text-left text-sm shadow-soft ring-1 ring-gray-100">
         {order.items.map((it, i) => (
-          <div key={i} className="flex justify-between"><span className="text-gray-600">{it.name} × {it.quantity}</span><span>{formatCurrency(it.price * it.quantity, currency)}</span></div>
+          <div key={i} className="flex justify-between">
+            <span className="text-gray-600">{it.name}{it.variations?.length ? ` (${it.variations.map((variation) => variation.name).join(', ')})` : ''} × {it.quantity}</span>
+            <span>{formatCurrency(it.price * it.quantity, currency)}</span>
+          </div>
         ))}
         <div className="flex justify-between border-t border-gray-100 pt-2 font-bold"><span>Total</span><span className="text-brand-purple">{formatCurrency(order.total, currency)}</span></div>
         <div className="flex items-center justify-between text-gray-500">
