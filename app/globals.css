@@ -93,3 +93,134 @@
     scrollbar-width: none;
   }
 }
+
+.customer-theme {
+  --customer-primary: #792d40;
+  --customer-primary-hover: #5b2130;
+  --customer-accent: #c58a4d;
+  --customer-page: #f7f1e8;
+  --customer-surface: #fffdf9;
+  --customer-soft: #f2e6d9;
+  --customer-ink: #322725;
+  --customer-muted: #766861;
+  --customer-border: #e8dbcf;
+  color: var(--customer-ink);
+  background:
+    radial-gradient(ellipse at top, #fffaf2 0%, #f7f1e8 55%, #f0e6dc 100%);
+}
+
+.customer-theme .bg-page,
+.customer-theme .bg-cream {
+  background-color: var(--customer-page);
+}
+
+.customer-theme .bg-white {
+  background-color: var(--customer-surface);
+}
+
+.customer-theme .bg-primary,
+.customer-theme .bg-brand-purple {
+  background-color: var(--customer-primary);
+}
+
+.customer-theme .hover\:bg-primary-hover:hover {
+  background-color: var(--customer-primary-hover);
+}
+
+.customer-theme .bg-soft-indigo,
+.customer-theme .bg-brand-goldLight {
+  background-color: var(--customer-soft);
+}
+
+.customer-theme .bg-gray-100 {
+  background-color: #f1e8dd;
+}
+
+.customer-theme .hover\:bg-soft-indigo\/70:hover {
+  background-color: color-mix(in srgb, var(--customer-soft) 70%, transparent);
+}
+
+.customer-theme .bg-accent {
+  background-color: var(--customer-accent);
+}
+
+.customer-theme .bg-accent\/30 {
+  background-color: rgb(197 138 77 / 30%);
+}
+
+.customer-theme .bg-brand-purple\/5 {
+  background-color: color-mix(in srgb, var(--customer-primary) 5%, transparent);
+}
+
+.customer-theme .bg-brand-purple\/10 {
+  background-color: color-mix(in srgb, var(--customer-primary) 10%, transparent);
+}
+
+.customer-theme .text-ink {
+  color: var(--customer-ink);
+}
+
+.customer-theme .text-brand-purple,
+.customer-theme .text-primary,
+.customer-theme .hover\:text-primary:hover {
+  color: var(--customer-primary);
+}
+
+.customer-theme .text-brand-gold,
+.customer-theme .text-accent {
+  color: var(--customer-accent);
+}
+
+.customer-theme .text-gray-500,
+.customer-theme .text-gray-600,
+.customer-theme .text-gray-700,
+.customer-theme .text-gray-400,
+.customer-theme .text-slate-500 {
+  color: var(--customer-muted);
+}
+
+.customer-theme .input {
+  border-color: var(--customer-border);
+  background-color: var(--customer-surface);
+  color: var(--customer-ink);
+}
+
+.customer-theme .border-border,
+.customer-theme .border-gray-100 {
+  border-color: var(--customer-border);
+}
+
+.customer-theme .ring-gray-100,
+.customer-theme .ring-gray-200,
+.customer-theme .ring-brand-purple\/30,
+.customer-theme .ring-brand-purple\/40 {
+  --tw-ring-color: var(--customer-border);
+}
+
+.customer-theme .ring-brand-purple {
+  --tw-ring-color: var(--customer-primary);
+}
+
+.customer-theme .border-brand-purple\/30 {
+  border-color: color-mix(in srgb, var(--customer-primary) 30%, transparent);
+}
+
+.customer-theme .shadow-soft {
+  box-shadow: 0 3px 14px rgb(75 45 34 / 7%);
+}
+
+.customer-theme .shadow-premium {
+  box-shadow: 0 12px 30px rgb(75 45 34 / 12%);
+}
+
+.customer-theme input:focus,
+.customer-theme select:focus,
+.customer-theme textarea:focus {
+  border-color: var(--customer-primary);
+  --tw-ring-color: var(--customer-primary);
+}
+
+.customer-theme input[type='checkbox'],
+.customer-theme input[type='radio'] {
+  accent-color: var(--customer-primary);
+}

@@ -54,7 +54,7 @@ export default function CartView({ currency }: { currency: string }) {
         <p className="text-xs text-gray-400">Tax / service charge (if any) are added at checkout.</p>
       </div>
 
-      <Link href="/checkout" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-semibold text-white shadow-soft transition hover:bg-primaryHover">
+      <Link href="/checkout" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-semibold text-white shadow-soft transition hover:bg-primary-hover">
         Proceed to Checkout <ArrowRight className="h-5 w-5" />
       </Link>
     </div>

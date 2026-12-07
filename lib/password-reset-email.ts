@@ -6,6 +6,10 @@ export type EmailConfiguration = {
   appUrl: URL
 }
 
+export type EmailDeliveryResult =
+  | { sent: true }
+  | { sent: false; error: string }
+
 export function getEmailConfiguration():
   | { configuration: EmailConfiguration; error?: never }
   | { configuration?: never; error: string } {
@@ -55,7 +59,7 @@ async function sendEmail(
   html: string,
   config: EmailConfiguration,
   purpose: string
-): Promise<boolean> {
+): Promise<EmailDeliveryResult> {
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -69,13 +73,32 @@ async function sendEmail(
     })
 
     if (!response.ok) {
-      console.error(`${purpose} email delivery failed`, { status: response.status })
-      return false
+      const details = await response.json().catch(() => null) as { name?: string; statusCode?: number } | null
+      console.error(`${purpose} email delivery failed`, {
+        status: response.status,
+        code: details?.name,
+      })
+
+      if (response.status === 401 || response.status === 403) {
+        return {
+          sent: false,
+          error: 'Resend rejected the email. Check that RESEND_API_KEY is valid and EMAIL_FROM uses a domain verified in Resend. The onboarding@resend.dev sender can only send to your own Resend account email.',
+        }
+      }
+      if (response.status === 422) {
+        return {
+          sent: false,
+          error: 'Resend rejected the sender or recipient. Check that the recipient is valid and EMAIL_FROM uses a domain verified in Resend.',
+        }
+      }
+      return { sent: false, error: 'Resend could not deliver the email. Please try again later.' }
     }
-    return true
-  } catch {
-    console.error(`${purpose} email delivery failed`)
-    return false
+    return { sent: true }
+  } catch (error) {
+    console.error(`${purpose} email delivery failed`, {
+      error: error instanceof Error ? error.name : 'Unknown error',
+    })
+    return { sent: false, error: 'Could not reach Resend to deliver the email. Please try again.' }
   }
 }
 
@@ -84,7 +107,7 @@ export async function sendPasswordResetEmail(to: string, token: string, config: 
   resetUrl.hash = `token=${token}`
   const safeUrl = escapeHtml(resetUrl.toString())
 
-  return sendEmail(
+  const result = await sendEmail(
     to,
     'Reset your Nexora Dine admin password',
     `Use this link within 15 minutes to reset your Nexora Dine admin password: ${resetUrl.toString()}\n\nIf you did not request this, you can ignore this email.`,
@@ -92,13 +115,14 @@ export async function sendPasswordResetEmail(to: string, token: string, config: 
     config,
     'Password reset'
   )
+  return result.sent
 }
 
 export async function sendEmailChangeVerificationEmail(
   to: string,
   token: string,
   config: EmailConfiguration
-): Promise<boolean> {
+): Promise<EmailDeliveryResult> {
   const verificationUrl = new URL('/admin/verify-email-change', config.appUrl)
   verificationUrl.hash = `token=${token}`
   const safeUrl = escapeHtml(verificationUrl.toString())

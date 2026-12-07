@@ -90,13 +90,13 @@ export async function POST(request: Request) {
     }
 
     const sent = await sendEmailChangeVerificationEmail(parsed.data.newEmail, token, emailConfig.configuration)
-    if (!sent) {
+    if (!sent.sent) {
       await Admin.updateOne(
         { _id: admin._id, emailChangeTokenHash: tokenHash },
         { $unset: { pendingEmail: 1, emailChangeTokenHash: 1, emailChangeExpiresAt: 1 } }
       )
       return NextResponse.json(
-        { error: 'Could not send the verification email. Check the email configuration and try again.' },
+        { error: sent.error },
         { status: 502, headers: NO_STORE }
       )
     }

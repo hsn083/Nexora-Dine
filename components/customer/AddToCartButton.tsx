@@ -91,7 +91,7 @@ export default function AddToCartButton({ item, currency = 'PKR' }: { item: Menu
         </div>
       </div>
 
-      <button onClick={handleAdd} disabled={!item.isAvailable} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-semibold text-white shadow-soft transition hover:bg-primaryHover active:scale-[0.98] disabled:opacity-50">
+      <button onClick={handleAdd} disabled={!item.isAvailable} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-semibold text-white shadow-soft transition hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50">
         <ShoppingCart className="h-5 w-5" />
         {item.isAvailable ? `Add to Cart · ${formatCurrency(unitPrice * quantity, currency)}` : 'Unavailable'}
       </button>

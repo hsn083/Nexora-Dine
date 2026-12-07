@@ -32,19 +32,27 @@ export default function WaiterButton() {
   }
 
   return (
-    <div className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-2">
-      {open && (
-        <div className="rounded-2xl bg-white border border-gray-100 shadow-premium p-2 w-48">
-          {OPTIONS.map(({ type, label, icon: Icon }) => (
-            <button key={type} disabled={busy} onClick={() => send(type)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-ink hover:bg-gray-50 disabled:opacity-50">
-              <Icon className="w-4 h-4 text-brand-purple" /> {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <button aria-label="Call waiter" onClick={() => setOpen((o) => !o)} className="w-12 h-12 rounded-full bg-primary text-white shadow-premium flex items-center justify-center hover:bg-primaryHover">
-        {open ? <X className="w-5 h-5" /> : <BellRing className="w-5 h-5" />}
-      </button>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-full max-w-md justify-end px-4">
+      <div className="pointer-events-auto flex flex-col items-end gap-2">
+        {open && (
+          <div className="w-48 rounded-2xl border border-gray-100 bg-white p-2 shadow-premium">
+            {OPTIONS.map(({ type, label, icon: Icon }) => (
+              <button key={type} disabled={busy} onClick={() => send(type)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-ink hover:bg-gray-50 disabled:opacity-50">
+                <Icon className="h-4 w-4 text-brand-purple" /> {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          aria-label={open ? 'Close waiter options' : 'Call waiter'}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-premium transition hover:bg-primary-hover active:scale-95"
+        >
+          {open ? <X className="h-5 w-5" /> : <BellRing className="h-5 w-5" />}
+          {open ? 'Close' : 'Call waiter'}
+        </button>
+      </div>
     </div>
   )
 }
