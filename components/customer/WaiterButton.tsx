@@ -32,7 +32,7 @@ export default function WaiterButton() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-full max-w-md justify-end px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-full max-w-md justify-end px-4">
       <div className="pointer-events-auto flex flex-col items-end gap-2">
         {open && (
           <div className="w-48 rounded-2xl border border-gray-100 bg-white p-2 shadow-premium">
@@ -47,9 +47,9 @@ export default function WaiterButton() {
           aria-label={open ? 'Close waiter options' : 'Call waiter'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-premium transition hover:bg-primary-hover active:scale-95"
+          className="flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-semibold text-white shadow-premium transition hover:bg-primary-hover active:scale-95"
         >
-          {open ? <X className="h-5 w-5" /> : <BellRing className="h-5 w-5" />}
+          {open ? <X className="h-3.5 w-3.5" /> : <BellRing className="h-3.5 w-3.5" />}
           {open ? 'Close' : 'Call waiter'}
         </button>
       </div>
