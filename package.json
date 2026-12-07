@@ -13,6 +13,7 @@
     "admin:credentials": "tsx --env-file=.env.local scripts/update-admin-credentials.ts"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",
     "jose": "^5.10.0",

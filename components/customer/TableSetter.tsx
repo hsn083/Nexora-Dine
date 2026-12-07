@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Clock3, QrCode } from 'lucide-react'
 import { useCartActions } from './CartProvider'
-import { TABLE_SESSION_EXPIRED_MESSAGE } from '@/lib/table-session-constants'
+import {
+  TABLE_QR_TOKEN_STORAGE_PREFIX,
+  TABLE_SESSION_EXPIRED_MESSAGE,
+} from '@/lib/table-session-constants'
 
 interface Props {
   tableId: string
@@ -25,6 +28,12 @@ export default function TableSetter({ tableId, tableNumber, tableToken }: Props)
     setBusy(true)
     setError('')
     try {
+      try {
+        window.sessionStorage.setItem(`${TABLE_QR_TOKEN_STORAGE_PREFIX}:${tableId}`, tableToken)
+      } catch (storageError) {
+        console.error('Unable to retain table QR link for this tab', storageError)
+      }
+
       const response = await fetch('/api/table-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

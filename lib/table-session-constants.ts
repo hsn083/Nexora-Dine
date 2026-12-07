@@ -1,4 +1,5 @@
 export const TABLE_SESSION_DURATION_MS = 10 * 60 * 1000
+export const TABLE_QR_TOKEN_STORAGE_PREFIX = 'nexora-table-qr-token'
 export const TABLE_SESSION_EXPIRED_MESSAGE =
   'Your table session has expired. Please scan the table QR code again to continue.'
 
