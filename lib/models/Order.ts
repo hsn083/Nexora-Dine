@@ -128,10 +128,7 @@ OrderSchema.pre<IOrder>("validate", function (next) {
   next()
 })
 
-if (process.env.NODE_ENV !== "production" && mongoose.models.Order) {
-  mongoose.deleteModel("Order")
-}
-
-export const Order: Model<IOrder> = mongoose.model<IOrder>("Order", OrderSchema)
+export const Order: Model<IOrder> =
+  mongoose.models.Order || mongoose.model<IOrder>("Order", OrderSchema)
 
 export default Order
