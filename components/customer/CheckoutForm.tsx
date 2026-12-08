@@ -10,12 +10,15 @@ import { placeOrder } from '@/lib/actions/place-order'
 import { addMyOrder } from '@/lib/my-orders'
 import { cn, formatCurrency } from '@/lib/utils'
 import { TABLE_SESSION_EXPIRED_MESSAGE } from '@/lib/table-session-constants'
+import { CUSTOMER_LOCATION_REQUIRED_MESSAGE } from '@/lib/customer-location'
+import { useCustomerLocation } from './CustomerLocationProvider'
 
 interface Props { canPayOnline: boolean; taxRate: number; serviceCharge: number; currency: string }
 
 export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, currency }: Props) {
   const router = useRouter()
   const { items, tableNumber, tableId, subtotal, isEmpty, ready, clearCart } = useCart()
+  const { enabled: locationRequired, status: locationStatus, requestLocation } = useCustomerLocation()
   const [form, setForm] = useState({ customerName: '', customerPhone: '', specialInstructions: '' })
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'online'>('cash')
   const [submitting, setSubmitting] = useState(false)
@@ -49,6 +52,13 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
     setError('')
     setSubmitting(true)
     try {
+      const locationResult = locationRequired ? await requestLocation() : null
+      if (locationRequired && (!locationResult?.allowed || !locationResult.location)) {
+        setError(locationResult?.reason || CUSTOMER_LOCATION_REQUIRED_MESSAGE)
+        setSubmitting(false)
+        return
+      }
+
       const storageKey = `nd_order_submission_${tableId}`
       let currentSubmissionKey =
         submissionKey.current?.tableId === tableId ? submissionKey.current.key : null
@@ -72,6 +82,7 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
         customerName: form.customerName,
         customerPhone: form.customerPhone || undefined,
         paymentMethod,
+        ...(locationResult?.location ? { location: locationResult.location } : {}),
         specialInstructions: form.specialInstructions || undefined,
         items: items.map((it) => ({
           menuItemId: it.menuItemId,
@@ -173,7 +184,7 @@ export default function CheckoutForm({ canPayOnline, taxRate, serviceCharge, cur
 
       {error && <div className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</div>}
 
-      <button type="submit" disabled={submitting || !form.customerName.trim()} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-semibold text-white shadow-soft transition hover:bg-primaryHover active:scale-[0.98] disabled:opacity-50">
+      <button type="submit" disabled={submitting || !form.customerName.trim() || (locationRequired && locationStatus !== 'inside')} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-semibold text-white shadow-soft transition hover:bg-primaryHover active:scale-[0.98] disabled:opacity-50">
         <Check className="h-5 w-5" /> {submitting ? 'Placing order…' : `Place Order · ${formatCurrency(total, currency)}`}
       </button>
     </form>

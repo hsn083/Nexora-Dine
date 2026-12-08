@@ -3,6 +3,10 @@ export const TABLE_QR_TOKEN_STORAGE_PREFIX = 'nexora-table-qr-token'
 export const TABLE_SESSION_EXPIRED_MESSAGE =
   'Your table session has expired. Please scan the table QR code again to continue.'
 
+export function isTableSessionEnabled(enabled?: boolean | null) {
+  return enabled !== false
+}
+
 export function getTableSessionDecision(
   expiresAt: Date | number | null,
   serverNow = Date.now(),

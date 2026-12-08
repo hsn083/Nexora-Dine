@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Trash2 } from 'lucide-react'
+import { AlertTriangle, MapPin, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,6 +12,8 @@ import { toast } from '@/hooks/use-toast'
 type Settings = {
   name: string; description?: string; phone?: string; address?: string; currency?: string
   taxRate?: number; serviceCharge?: number; openingTime?: string; closingTime?: string; isAvailable?: boolean
+  latitude?: number; longitude?: number; orderRadiusMeters?: number
+  locationVerificationEnabled?: boolean; tableSessionEnabled?: boolean
 }
 
 export default function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit: boolean }) {
@@ -20,8 +22,15 @@ export default function SettingsForm({ initial, canEdit }: { initial: Settings; 
     name: initial.name, description: initial.description ?? '', phone: initial.phone ?? '', address: initial.address ?? '',
     currency: initial.currency ?? 'PKR', taxRate: initial.taxRate ?? 0, serviceCharge: initial.serviceCharge ?? 0,
     openingTime: initial.openingTime ?? '', closingTime: initial.closingTime ?? '', isAvailable: initial.isAvailable ?? true,
+    latitude: initial.latitude === undefined ? '' : String(initial.latitude),
+    longitude: initial.longitude === undefined ? '' : String(initial.longitude),
+    orderRadiusMeters: initial.orderRadiusMeters ?? 50,
+    locationVerificationEnabled: initial.locationVerificationEnabled ?? true,
+    tableSessionEnabled: initial.tableSessionEnabled ?? true,
   })
   const [saving, setSaving] = useState(false)
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState('')
   const [resetOpen, setResetOpen] = useState(false)
   const [resetConfirmation, setResetConfirmation] = useState('')
   const [resetPassword, setResetPassword] = useState('')
@@ -29,11 +38,42 @@ export default function SettingsForm({ initial, canEdit }: { initial: Settings; 
   const resetInFlight = useRef(false)
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }))
 
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError('Location is unavailable in this browser.')
+      return
+    }
+
+    setLocating(true)
+    setLocationError('')
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        set('latitude', position.coords.latitude.toString())
+        set('longitude', position.coords.longitude.toString())
+        setLocating(false)
+      },
+      (error) => {
+        console.error('Unable to get restaurant location', error)
+        setLocationError('Could not get your location. Allow location access or enter coordinates manually.')
+        setLocating(false)
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 }
+    )
+  }
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
+    if ((f.latitude === '') !== (f.longitude === '')) {
+      toast({ title: 'Location coordinates required', description: 'Enter both latitude and longitude, or leave both empty.', variant: 'error' })
+      return
+    }
     setSaving(true)
     try {
-      await api('/api/admin/settings', 'PUT', f)
+      await api('/api/admin/settings', 'PUT', {
+        ...f,
+        latitude: f.latitude === '' ? null : Number(f.latitude),
+        longitude: f.longitude === '' ? null : Number(f.longitude),
+      })
       toast({ title: 'Settings saved' })
       router.refresh()
     } catch (err) {
@@ -102,6 +142,84 @@ export default function SettingsForm({ initial, canEdit }: { initial: Settings; 
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={f.isAvailable} disabled={!canEdit} onChange={(e) => set('isAvailable', e.target.checked)} className="w-4 h-4 accent-primary" />
               Accepting orders (untick to pause ordering)
+            </label>
+          </Card>
+
+          <Card className="p-5 space-y-4">
+            <h2 className="font-semibold text-ink">QR Ordering Verification</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-gray-500">Set the restaurant center point for customer geofencing.</p>
+              <Button type="button" variant="secondary" onClick={useCurrentLocation} disabled={!canEdit || locating}>
+                <MapPin className="mr-2 h-4 w-4" aria-hidden="true" />
+                {locating ? 'Getting location…' : 'Use current location'}
+              </Button>
+            </div>
+            {locationError && <p className="text-sm text-red-600" role="alert">{locationError}</p>}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Restaurant latitude"
+                type="number"
+                min={-90}
+                max={90}
+                step="any"
+                value={f.latitude}
+                disabled={!canEdit}
+                onChange={(e) => set('latitude', e.target.value)}
+                placeholder="e.g. 24.8607"
+              />
+              <Input
+                label="Restaurant longitude"
+                type="number"
+                min={-180}
+                max={180}
+                step="any"
+                value={f.longitude}
+                disabled={!canEdit}
+                onChange={(e) => set('longitude', e.target.value)}
+                placeholder="e.g. 67.0011"
+              />
+            </div>
+            <Input
+              label="Allowed ordering radius (meters)"
+              type="number"
+              min={1}
+              max={5000}
+              step={1}
+              value={f.orderRadiusMeters}
+              disabled={!canEdit}
+              onChange={(e) => set('orderRadiusMeters', Number(e.target.value))}
+            />
+            <label className="flex items-center justify-between gap-4 rounded-xl border border-gray-100 p-3 text-sm">
+              <span>
+                <span className="block font-medium text-ink">Require customer location</span>
+                <span className="text-xs text-gray-500">Only accept orders within the configured radius.</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Require customer location"
+                checked={f.locationVerificationEnabled}
+                disabled={!canEdit}
+                onChange={(e) => set('locationVerificationEnabled', e.target.checked)}
+                className="peer sr-only"
+              />
+              <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition peer-checked:bg-primary after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:content-[''] peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-50" />
+            </label>
+            <label className="flex items-center justify-between gap-4 rounded-xl border border-gray-100 p-3 text-sm">
+              <span>
+                <span className="block font-medium text-ink">10-minute QR table session</span>
+                <span className="text-xs text-gray-500">Require a valid, unexpired table session to order.</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Enable 10-minute QR table sessions"
+                checked={f.tableSessionEnabled}
+                disabled={!canEdit}
+                onChange={(e) => set('tableSessionEnabled', e.target.checked)}
+                className="peer sr-only"
+              />
+              <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition peer-checked:bg-primary after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:content-[''] peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-50" />
             </label>
           </Card>
 

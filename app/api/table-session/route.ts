@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { connectToDatabase } from '@/lib/db'
 import Table from '@/lib/models/Table'
 import TableSession from '@/lib/models/TableSession'
+import Restaurant from '@/lib/models/Restaurant'
+import { getRequestRestaurant } from '@/lib/services/restaurant'
 import {
   createTableSessionToken,
   hashTableSessionToken,
@@ -13,6 +15,7 @@ import {
 } from '@/lib/services/table-session'
 import {
   getTableSessionDecision,
+  isTableSessionEnabled,
   TABLE_SESSION_DURATION_MS,
   TABLE_SESSION_EXPIRED_MESSAGE,
 } from '@/lib/table-session-constants'
@@ -38,6 +41,14 @@ export async function GET(request: Request) {
     }
 
     await connectToDatabase()
+    const restaurant = await getRequestRestaurant()
+    if (!isTableSessionEnabled(restaurant?.tableSessionEnabled)) {
+      return NextResponse.json(
+        { status: 'disabled', tableId: targetTableId ?? undefined },
+        { headers: noCache }
+      )
+    }
+
     const session = sessionCookie
       ? await TableSession.findOne({
           table: sessionCookie.tableId,
@@ -114,6 +125,14 @@ export async function POST(request: Request) {
     const cookieStore = await cookies()
     const cookieValue = cookieStore.get(TABLE_SESSION_COOKIE)?.value
     const currentSession = parseTableSessionCookie(cookieValue)
+    const restaurant = await Restaurant.findById(table.restaurant).select('tableSessionEnabled').lean()
+    if (!isTableSessionEnabled(restaurant?.tableSessionEnabled)) {
+      cookieStore.delete(TABLE_SESSION_COOKIE)
+      return NextResponse.json(
+        { status: 'disabled', tableId, tableNumber: table.tableNumber },
+        { headers: noCache }
+      )
+    }
 
     if (currentSession?.tableId === tableId) {
       const existing = await TableSession.findOne({

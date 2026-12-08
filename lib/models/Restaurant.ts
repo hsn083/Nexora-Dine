@@ -17,6 +17,11 @@ export interface IRestaurant extends Document {
   brandColorNavy?: string
   openingTime?: string
   closingTime?: string
+  latitude?: number
+  longitude?: number
+  orderRadiusMeters?: number
+  locationVerificationEnabled?: boolean
+  tableSessionEnabled?: boolean
   isAvailable?: boolean
   isActive?: boolean
   paymentSettings?: Record<string, unknown>
@@ -40,6 +45,11 @@ const RestaurantSchema = new Schema<IRestaurant>(
     brandColorNavy: { type: String, default: '#0F172A', trim: true },
     openingTime: { type: String, trim: true },
     closingTime: { type: String, trim: true },
+    latitude: { type: Number, min: -90, max: 90 },
+    longitude: { type: Number, min: -180, max: 180 },
+    orderRadiusMeters: { type: Number, min: 1, max: 5000, default: 50 },
+    locationVerificationEnabled: { type: Boolean, default: true },
+    tableSessionEnabled: { type: Boolean, default: true },
     isAvailable: { type: Boolean, default: true },
     isActive: { type: Boolean, default: true },
     paymentSettings: { type: Schema.Types.Mixed, default: {} },

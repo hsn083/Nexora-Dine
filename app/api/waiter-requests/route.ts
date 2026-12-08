@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (session.status === 'expired') {
       return NextResponse.json({ error: TABLE_SESSION_EXPIRED_MESSAGE }, { status: 410 })
     }
-    if (session.status !== 'active') {
+    if (session.status !== 'active' && session.status !== 'disabled') {
       return NextResponse.json(
         { error: 'Your table session is invalid. Please scan the QR code on your table again.' },
         { status: 403 }

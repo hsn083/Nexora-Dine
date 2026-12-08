@@ -7,6 +7,7 @@ import { useCart } from './CartProvider'
 import { cn } from '@/lib/utils'
 import WaiterButton from './WaiterButton'
 import TableSessionMonitor from './TableSessionMonitor'
+import { CustomerLocationNotice } from './CustomerLocationProvider'
 
 const TABS = [
   { href: '/', label: 'Home', icon: Home },
@@ -22,6 +23,13 @@ export default function CustomerShell({ name, children }: { name: string; childr
   const { itemCount, tableNumber, ready } = useCart()
   const isHome = pathname === '/'
   const count = ready ? itemCount : 0
+  const showLocationNotice =
+    pathname === '/' ||
+    pathname === '/menu' ||
+    pathname.startsWith('/menu/') ||
+    pathname.startsWith('/table/') ||
+    pathname === '/cart' ||
+    pathname === '/checkout'
 
   const isActive = (href: string) => (href === '/' ? isHome : pathname.startsWith(href))
 
@@ -63,6 +71,7 @@ export default function CustomerShell({ name, children }: { name: string; childr
         </header>
 
         <TableSessionMonitor />
+        {showLocationNotice && <CustomerLocationNotice />}
         <main className="px-4 pb-28 pt-5">{children}</main>
 
         <WaiterButton />

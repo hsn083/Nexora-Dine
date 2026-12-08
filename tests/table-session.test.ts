@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import Order from '../lib/models/Order'
-import { getTableSessionDecision, TABLE_SESSION_DURATION_MS } from '../lib/table-session-constants'
+import {
+  getTableSessionDecision,
+  isTableSessionEnabled,
+  TABLE_SESSION_DURATION_MS,
+} from '../lib/table-session-constants'
 
 test('table sessions remain valid until the server-side expiry boundary', () => {
   const createdAt = 1_000_000
@@ -20,6 +24,12 @@ test('refresh reuses the existing expiry while explicit reopen creates a new ses
   assert.equal(getTableSessionDecision(expiresAt, 500_000), 'expired')
   assert.equal(getTableSessionDecision(expiresAt, 500_000, true), 'reopen')
   assert.equal(getTableSessionDecision(null, 500_000, true), 'reopen')
+})
+
+test('10-minute table sessions stay enabled by default and can be disabled explicitly', () => {
+  assert.equal(isTableSessionEnabled(undefined), true)
+  assert.equal(isTableSessionEnabled(true), true)
+  assert.equal(isTableSessionEnabled(false), false)
 })
 
 test('order submission keys have a unique index without changing legacy orders', () => {

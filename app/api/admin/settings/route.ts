@@ -13,9 +13,29 @@ const schema = z.object({
   currency: z.string().optional(),
   taxRate: z.coerce.number().min(0).max(100).optional(),
   serviceCharge: z.coerce.number().min(0).max(100).optional(),
+  latitude: z.number().finite().min(-90).max(90).nullable().optional(),
+  longitude: z.number().finite().min(-180).max(180).nullable().optional(),
+  orderRadiusMeters: z.coerce.number().finite().min(1).max(5000).optional(),
+  locationVerificationEnabled: z.boolean().optional(),
+  tableSessionEnabled: z.boolean().optional(),
   openingTime: z.string().optional(),
   closingTime: z.string().optional(),
   isAvailable: z.boolean().optional(),
+}).superRefine((settings, context) => {
+  const updatesLatitude = settings.latitude !== undefined
+  const updatesLongitude = settings.longitude !== undefined
+  if (updatesLatitude !== updatesLongitude) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Restaurant latitude and longitude must be configured together.',
+    })
+  }
+  if ((settings.latitude === null) !== (settings.longitude === null)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Restaurant latitude and longitude must be cleared together.',
+    })
+  }
 })
 
 export async function GET() {

@@ -14,6 +14,11 @@ import { isValidObjectId } from '../utils'
 import { getVariationPrice } from '../menu-pricing'
 import { validateTableSession } from '../services/table-session'
 import { TABLE_SESSION_EXPIRED_MESSAGE } from '../table-session-constants'
+import {
+  isLocationVerificationEnabled,
+  validateRequiredCustomerLocation,
+  validateCustomerLocation,
+} from '../customer-location'
 
 /**
  * The client only says WHAT was ordered (ids + chosen option names + quantity).
@@ -25,6 +30,12 @@ const PlaceOrderSchema = z.object({
   customerName: z.string().trim().min(1).max(80),
   customerPhone: z.string().trim().max(20).optional(),
   paymentMethod: z.enum(['cash', 'online']),
+  location: z.object({
+    latitude: z.number().finite().min(-90).max(90),
+    longitude: z.number().finite().min(-180).max(180),
+    accuracy: z.number().finite().positive(),
+    timestamp: z.number().finite().positive(),
+  }).optional(),
   specialInstructions: z.string().trim().max(500).optional(),
   items: z
     .array(
@@ -74,12 +85,19 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   if (!restaurant) return fail('Restaurant not found')
   if (restaurant.isAvailable === false) return fail('The restaurant is not accepting orders right now.')
 
+  if (isLocationVerificationEnabled(restaurant.locationVerificationEnabled)) {
+    const requiredLocation = validateRequiredCustomerLocation(data.location)
+    if (!requiredLocation.allowed) return fail(requiredLocation.reason)
+    const locationCheck = validateCustomerLocation(requiredLocation.location, restaurant)
+    if (!locationCheck.allowed) return fail(locationCheck.reason)
+  }
+
   const table = await validateTableForRestaurant(data.tableId, restaurant._id.toString())
   if (!table) return fail('Invalid table. Please scan the QR code on your table again.')
 
   const session = await validateTableSession(data.tableId, restaurant._id.toString())
   if (session.status === 'expired') return fail(TABLE_SESSION_EXPIRED_MESSAGE)
-  if (session.status !== 'active') {
+  if (session.status !== 'active' && session.status !== 'disabled') {
     return fail('Your table session is invalid. Please scan the QR code on your table again.')
   }
 
@@ -147,8 +165,14 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
 
   const finalSessionCheck = await validateTableSession(data.tableId, restaurant._id.toString())
   if (finalSessionCheck.status === 'expired') return fail(TABLE_SESSION_EXPIRED_MESSAGE)
-  if (finalSessionCheck.status !== 'active') {
+  if (finalSessionCheck.status !== 'active' && finalSessionCheck.status !== 'disabled') {
     return fail('Your table session is invalid. Please scan the QR code on your table again.')
+  }
+  if (isLocationVerificationEnabled(restaurant.locationVerificationEnabled)) {
+    const requiredLocation = validateRequiredCustomerLocation(data.location)
+    if (!requiredLocation.allowed) return fail(requiredLocation.reason)
+    const finalLocationCheck = validateCustomerLocation(requiredLocation.location, restaurant)
+    if (!finalLocationCheck.allowed) return fail(finalLocationCheck.reason)
   }
 
   let order

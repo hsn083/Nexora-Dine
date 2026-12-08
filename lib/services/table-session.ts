@@ -3,7 +3,12 @@ import { createHash, randomBytes } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { connectToDatabase } from '../db'
 import TableSession from '../models/TableSession'
-import { getTableSessionDecision, TABLE_SESSION_DURATION_MS } from '../table-session-constants'
+import Restaurant from '../models/Restaurant'
+import {
+  getTableSessionDecision,
+  isTableSessionEnabled,
+  TABLE_SESSION_DURATION_MS,
+} from '../table-session-constants'
 import { isValidObjectId } from '../utils'
 
 export const TABLE_SESSION_COOKIE = 'nd_table_session'
@@ -36,11 +41,16 @@ export function parseTableSessionCookie(value: string | undefined): ParsedTableS
 export async function validateTableSession(tableId: string, restaurantId: string) {
   if (!isValidObjectId(tableId)) return { status: 'invalid' as const }
 
+  await connectToDatabase()
+  const restaurant = await Restaurant.findById(restaurantId).select('tableSessionEnabled').lean()
+  if (!isTableSessionEnabled(restaurant?.tableSessionEnabled)) {
+    return { status: 'disabled' as const }
+  }
+
   const cookieStore = await cookies()
   const sessionCookie = parseTableSessionCookie(cookieStore.get(TABLE_SESSION_COOKIE)?.value)
   if (!sessionCookie || sessionCookie.tableId !== tableId) return { status: 'invalid' as const }
 
-  await connectToDatabase()
   const session = await TableSession.findOne({
     table: tableId,
     restaurant: restaurantId,
